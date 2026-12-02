@@ -283,3 +283,11 @@ body.training nav#tabs, body.training #zeitbar, body.training #heute{display:non
 .toast.on{transform:translateX(-50%) translateY(0);opacity:1}
 .bild-voll{position:fixed;inset:0;z-index:40;background:#000e;display:grid;place-items:center;padding:16px;overscroll-behavior:contain}
 .bild-voll img{max-width:100%;max-height:100%;border-radius:10px}
+
+/* Schnell-Essen (v70) */
+.se-liste{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.se-liste .sub{margin:2px 0 0}
+.se-p{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:11px 13px;
+  border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;font-size:15px}
+.se-p small{opacity:.7;white-space:nowrap}
+.se-p span small{white-space:normal}
