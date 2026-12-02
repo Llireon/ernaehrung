@@ -298,7 +298,7 @@ body.training nav#tabs, body.training #zeitbar, body.training #heute{display:non
 </head>
 <body>
 <header>
-  <span class="brand">Logger<small>v68</small></span>
+  <span class="brand">Logger<small>v69</small></span>
   <span id="sync"><span class="dot"></span><span id="syncTxt">—</span></span>
   <button class="icon-btn" id="zahnrad" aria-label="Einstellungen">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -423,7 +423,7 @@ body.training nav#tabs, body.training #zeitbar, body.training #heute{display:non
 <!-- ======================= TRINKEN ======================= -->
 <section class="tab" id="s-trinken" style="--tc:var(--c-trinken)">
   <div class="seg" id="tr-ansicht" style="margin-bottom:12px">
-    <button data-a="eintragen" aria-pressed="true">Eintragen</button>
+    <button data-a="eintragen" aria-pressed="true">Flasche</button>
     <button data-a="plan">Fahrt planen</button>
   </div>
   <div class="card" id="fp-karte" hidden>
@@ -479,24 +479,18 @@ body.training nav#tabs, body.training #zeitbar, body.training #heute{display:non
   </div>
 
   <div class="card" id="tr-karte">
-    <h2>Was</h2>
-    <div class="seg" id="t-was">
-      <button data-w="wasser" aria-pressed="true">Wasser</button>
-      <button data-w="kaffee">Kaffee</button>
-      <button data-w="tee">Tee</button>
-      <button data-w="sport">Sport</button>
-    </div>
-    <div class="wz-lab"><span>Menge</span></div>
+    <h2 style="margin-top:0">Radflasche</h2>
+    <div class="wz-lab"><span>Wasser in der Flasche</span></div>
     <div id="t-ml"></div>
     <div class="quick" id="t-ml-q">
       <button class="chip" data-v="200">200</button><button class="chip" data-v="330">330</button>
       <button class="chip" data-v="500">500</button><button class="chip" data-v="750">750</button>
     </div>
 
-    <div id="t-kh-box" hidden>
+    <div id="t-kh-box">
       <h2>Kohlenhydratquelle</h2>
       <div class="seg" id="t-quelle">
-        <button data-q="iso_dm" aria-pressed="true">ISO dm</button>
+        <button data-q="mix" aria-pressed="true">Mischung</button>
         <button data-q="zucker">Zucker</button>
         <button data-q="direkt">nur KH</button>
       </div>
@@ -508,103 +502,12 @@ body.training nav#tabs, body.training #zeitbar, body.training #heute{display:non
       </div>
       <p class="ausgabe" id="t-kh-out">—</p>
     </div>
-    <button class="go" id="t-send">Trinken eintragen</button>
+    <button class="go" id="t-send">Flasche eintragen</button>
   </div>
 </section>
 
 <!-- ======================= GEWICHT ======================= -->
-<section class="tab" id="s-gewicht" style="--tc:var(--c-gewicht)">
-  <div class="card">
-    <h3>Renpho-CSV</h3>
-    <p class="sub">Renpho-App › Export › per <strong>LocalSend</strong> an den Fedora-PC. Einfach jedes Mal
-      die neue CSV schicken, Zeitraum und was schon da ist sortiert Claude beim Sync selbst.</p>
-    <p class="hint" style="margin-top:0">In die Bemerkung jeder Messung: <strong>wann</strong>
-      (aufgewacht, morgens, zwischendurch, vorm Schlafen, vor/nach Fahrt oder Kraft),
-      <strong>Kleidung</strong> (nackt, Unterwäsche, angezogen) und
-      <strong>nüchtern / nach Pipi / nach Stuhl</strong>. Freitext geht auch.</p>
-  </div>
-  <div class="card">
-    <h2>Vor / nach Training</h2>
-    <div class="seg" id="g-slot2">
-      <button data-slot="ride-vorher">vor Fahrt</button>
-      <button data-slot="ride-nachher">nach Fahrt</button>
-      <button data-slot="kraft-vorher">vor Kraft</button>
-      <button data-slot="kraft-nachher">nach Kraft</button>
-    </div>
-    <div class="wz-lab"><span>Waage</span></div>
-    <div class="seg" id="g-waage">
-      <button data-waage="renpho">Renpho</button>
-      <button data-waage="bad">Badwaage</button>
-    </div>
-    <div class="wz-lab"><span>Gewicht</span></div>
-    <div id="g-kg"></div>
-    <div class="wz-lab"><span>Kleidung</span></div>
-    <div class="seg" id="g-kleidung">
-      <button data-kleidung="nackt">nackt</button>
-      <button data-kleidung="unterwaesche">Unterwäsche</button>
-      <button data-kleidung="angezogen">angezogen</button>
-    </div>
-    <button class="go" id="g-send">Gewicht eintragen</button>
-    <p class="hint">Für die Schweißrate: vorher und nachher auf derselben Waage (Badwaage ~0,55 kg tiefer).
-      Alle anderen Messungen kommen über die Renpho-CSV.</p>
-  </div>
-</section>
-
 <!-- ======================= KLO ======================= -->
-<section class="tab" id="s-klo" style="--tc:var(--c-klo)">
-  <div class="card" id="eo-card" hidden></div>
-  <div class="card">
-    <h2>Was</h2>
-    <div class="seg" id="k-art">
-      <button data-art="pipi" aria-pressed="true">Pipi</button>
-      <button data-art="stuhl">Stuhl</button>
-      <button data-art="beides">beides</button>
-    </div>
-    <h2>Erfassung</h2>
-    <div class="seg" id="k-mo">
-      <button data-mo="kat" aria-pressed="true">Kategorie</button>
-      <button data-mo="wieg">gewogen</button>
-    </div>
-    <div id="wieg-box" hidden>
-      <div class="seg" id="k-waage" style="margin-top:12px">
-        <button data-waage="renpho">Renpho</button>
-        <button data-waage="bad">Badwaage</button>
-      </div>
-      <div class="wz-lab"><span>Differenz vorher – nachher</span><span class="d" id="k-fehler"></span></div>
-      <div id="k-diff"></div>
-      <p class="hint">Vorher und nachher auf derselben Waage. Angezogen wiegen ist in Ordnung, die Kleidung kürzt sich heraus. Gespeichert
-        wird nur die Differenz, sie geht nie in den Gewichtstrend.</p>
-    </div>
-    <div id="kat-box">
-      <h2>Menge</h2>
-      <div class="seg" id="k-gr">
-        <button data-gr="klein">klein</button>
-        <button data-gr="mittel" aria-pressed="true">mittel</button>
-        <button data-gr="gross">groß</button>
-      </div>
-    </div>
-    <div id="farbe-box">
-      <h2>Farbe</h2>
-      <div class="seg" id="k-fa">
-        <button data-fa="hell">hell</button>
-        <button data-fa="mittel">mittel</button>
-        <button data-fa="dunkel">dunkel</button>
-      </div>
-    </div>
-    <div id="kons-box" hidden>
-      <h2>Konsistenz</h2>
-      <div class="seg seg-klein" id="k-ko">
-        <button data-ko="verstopft">verstopft<br>tut weh</button>
-        <button data-ko="druecken">Drücken<br>nötig</button>
-        <button data-ko="normal" aria-pressed="true">normal</button>
-        <button data-ko="weich">weich</button>
-        <button data-ko="durchfall">Durch&shy;fall</button>
-      </div>
-    </div>
-    <button class="go" id="k-send">Eintragen</button>
-  </div>
-</section>
-
 <!-- ======================= TRAINING ======================= -->
 <section class="tab" id="s-training" style="--tc:var(--c-training)">
   <div id="tr-idle">
@@ -732,41 +635,6 @@ body.training nav#tabs, body.training #zeitbar, body.training #heute{display:non
 </section>
 
 <!-- ======================= TAG ======================= -->
-<section class="tab" id="s-tag" style="--tc:var(--c-tag)">
-  <div class="card">
-    <h3>Tagesrückblick</h3>
-    <p class="sub">Abends kurz erzählen, wie der Tag wirklich lief – nichts beschönigen, gerade die
-      Leerlaufzeiten zählen. Uhrzeiten ungefähr reichen.</p>
-    <h2>Für welchen Tag</h2>
-    <div class="seg" id="rb-tag">
-      <button data-tag="heute">heute</button>
-      <button data-tag="gestern">gestern</button>
-    </div>
-    <div id="rb-rec" class="rec" style="margin-top:14px"></div>
-    <h2>Bildschirmzeit</h2>
-    <p class="hint" style="margin-top:0">Einstellungen › Bildschirmzeit › Alle Aktivitäten ›
-      <strong>Tag</strong>: Screenshot vom Stundenbalken und der App-Liste darunter.</p>
-    <div id="rb-fotos"></div>
-    <textarea id="rb-text" aria-label="Ergänzung zum Tagesrückblick" style="margin-top:12px" placeholder="optional: Ergänzung als Text"></textarea>
-    <button class="go" id="rb-send">Rückblick abschicken</button>
-  </div>
-  <div class="card">
-    <h2 style="margin-top:0">Worauf du eingehen kannst</h2>
-    <ul class="rb-liste">
-      <li>Wann aufgewacht, wann wirklich aufgestanden</li>
-      <li>Was lief bis zur ersten richtigen Sache – Handy, rumhängen, …</li>
-      <li>Frühstück, Mittag, Abendessen: ja/nein, ungefähr wann</li>
-      <li>Rad oder Kraft: gemacht? Wenn nicht – <strong>was</strong> hat es verhindert</li>
-      <li>Institut: von wann bis wann</li>
-      <li>Gitarre, Haushalt, sonstiges Geplantes</li>
-      <li>Phasen, in denen du „zwischen zwei Sachen“ warst</li>
-      <li>Wann ins Bett, wann Handy weg</li>
-    </ul>
-    <p class="hint">Kein Pflichtformular – was dir einfällt, reicht. Ab 5 Uhr früh zählt der
-      Rückblick automatisch für „heute“, davor für „gestern“.</p>
-  </div>
-</section>
-
 <!-- ======================= UNI ======================= -->
 <!-- Vorlesungsaufnahmen gehen ins Repo vorlesung-audio, eine GitHub Action transkribiert sie mit Groq. -->
 <section class="tab" id="s-uni" style="--tc:var(--c-uni)">
@@ -837,16 +705,10 @@ body.training nav#tabs, body.training #zeitbar, body.training #heute{display:non
 <nav id="tabs">
   <button data-tab="essen" aria-pressed="true" style="--tc:var(--c-essen)">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10"/><path d="M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v3.5H17"/></svg>Essen</button>
-  <button data-tab="trinken" aria-pressed="false" style="--tc:var(--c-trinken)">
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3h13l-1.6 16.2a2 2 0 0 1-2 1.8H9.1a2 2 0 0 1-2-1.8z"/><path d="M6.4 10h11.2"/></svg>Trinken</button>
-  <button data-tab="gewicht" aria-pressed="false" style="--tc:var(--c-gewicht)">
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M8 9.5a5.5 5.5 0 0 1 8 0"/><path d="M12 9.8l1.3-2.3"/></svg>Gewicht</button>
-  <button data-tab="klo" aria-pressed="false" style="--tc:var(--c-klo)">
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/></svg>Klo</button>
   <button data-tab="training" aria-pressed="false" style="--tc:var(--c-training)">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Training</button>
-  <button data-tab="tag" aria-pressed="false" style="--tc:var(--c-tag)">
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M8 14h3M8 17h6"/></svg>Tag</button>
+  <button data-tab="trinken" aria-pressed="false" style="--tc:var(--c-trinken)">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 8h6l3.5 8.5M9 8l3 8.5h-6.5M15 8l-3 8.5M8 5.5h3"/></svg>Rad</button>
   <button data-tab="uni" aria-pressed="false" style="--tc:var(--c-uni)">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v5c1.6 1.6 3.4 2.4 5.5 2.4s3.9-.8 5.5-2.4v-5"/><path d="M21.5 9v5.5"/></svg>Uni</button>
 </nav>
@@ -856,7 +718,7 @@ body.training nav#tabs, body.training #zeitbar, body.training #heute{display:non
 <script>
 (() => {
 "use strict";
-const VERSION = 65;
+const VERSION = 69;
 const MILCH_NAME = { hafermilch_edeka_fermentiert: "Hafermilch (Edeka ferm.)", hafermilch: "Hafer Natur (Edeka)",
                      hafermilch_rewe_natur: "Hafer Natur (REWE)", hafermilch_dm_natur: "Hafer Natur (dm)", milch_fettarm: "Kuhmilch 1,5 %" };
 const OWNER = "Llireon", REPO = "ernaehrung-data", VL_REPO = "vorlesung-audio";
@@ -1495,7 +1357,7 @@ function renderSync(){
 }
 
 // ---------- Reiter ----------
-const TITEL = { essen: "Essen", trinken: "Trinken", gewicht: "Gewicht", klo: "Klo", training: "Training", tag: "Tag", uni: "Uni", mehr: "Einstellungen" };
+const TITEL = { essen: "Essen", trinken: "Rad", training: "Training", uni: "Uni", mehr: "Einstellungen" };
 function zeigeTab(name){
   $$("nav#tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === name)));
   $$("section.tab").forEach(s => s.classList.toggle("on", s.id === "s-" + name));
@@ -1504,7 +1366,6 @@ function zeigeTab(name){
   const t = $(".title"); t.style.setProperty("--tc", nb ? nb.style.getPropertyValue("--tc") : "var(--accent)");
   $("#titelIcon").innerHTML = nb ? nb.querySelector("svg").outerHTML : $("#zahnrad svg").outerHTML;
   $("#heute").hidden = name === "mehr";
-  if (name === "klo") holeEinordnung();
   if (name === "training") holeRaStand();
   if (name === "trinken") trAnsicht("eintragen");
   if (name === "uni") holeVorlesungen();
@@ -1647,7 +1508,7 @@ $("#ko-send").onclick = async () => {
 // Pulver ist nicht Zucker: was Leone abmisst, sind Gramm PULVER, und daraus
 // folgen erst die Kohlenhydrate. Die Quelle legt den Umrechnungsfaktor fest.
 const KH_QUELLEN = {
-  iso_dm: { kh: 0.90, zucker: 0.83, wort: "Pulver", produkt: "iso_pulver_dm" },
+  mix:    { kh: 0.967, zucker: 0.656, wort: "Pulver", produkt: "iso_beutel_malto_zucker" }, // 50 g Malto + 100 g Zucker + 2,5 g Salz (v69)
   zucker: { kh: 1.00, zucker: 1.00, wort: "Zucker", produkt: "zucker" },
   direkt: { kh: 1.00, zucker: null, wort: "KH",     produkt: null }
 };
@@ -1655,23 +1516,22 @@ const wMl = walze($("#t-ml"), { min: 50, max: 2000, step: 1, einheit: "ml", key:
 let wKh = null;
 function khRender(){
   if (!wKh) return;
-  const qn = wahl("#t-quelle").q || "iso_dm", q = KH_QUELLEN[qn], g = wKh.get();
+  const qn = wahl("#t-quelle").q || "mix", q = KH_QUELLEN[qn], g = wKh.get();
   $("#t-kh-lab").textContent = `Menge ${q.wort}`;
   $("#t-kh-out").innerHTML = !(g > 0) ? "Menge unbekannt – wird trotzdem eingetragen"
     : q.zucker === null ? `<b>${zahl(g)} g KH</b>`
     : `${g} g ${q.wort} = <b>${(g * q.kh).toFixed(0)} g KH</b>, davon ${(g * q.zucker).toFixed(0)} g Zucker`;
 }
 wKh = walze($("#t-kh"), { min: 0, max: 400, step: 1, einheit: "g", leer: "?", key: "trinken.kh", start: 100, onChange: khRender });
-gruppe("#t-was", d => { $("#t-kh-box").hidden = d.w !== "sport"; });
 gruppe("#t-quelle", khRender);
 $$("#t-ml-q .chip").forEach(b => b.onclick = () => wMl.set(+b.dataset.v, true));
 $$("#t-kh-q .chip").forEach(b => b.onclick = () => wKh.set(+b.dataset.v, true));
 khRender();
 $("#t-send").addEventListener("click", () => {
-  const ml = wMl.get(), was = wahl("#t-was").w || "wasser";
+  const ml = wMl.get(), was = "sport";
   const p = { type: "trinken", ml, was };
   if (was === "sport"){
-    const g = wKh.get(), qn = wahl("#t-quelle").q || "iso_dm", q = KH_QUELLEN[qn];
+    const g = wKh.get(), qn = wahl("#t-quelle").q || "mix", q = KH_QUELLEN[qn];
     if (g > 0){
       p.kh = +(g * q.kh).toFixed(1); p.kh_quelle = qn;
       if (q.produkt){ p.produkt = q.produkt; p.menge_g = g; }
@@ -2027,94 +1887,6 @@ $("#fp-send").addEventListener("click", () => {
   eintragen({ type: "fahrtplan", ...fpPlan });
 });
 fpBereit = true;
-
-// ---------- Gewicht ----------
-// Seit v39 kommen alle Renpho-Messungen als CSV-Export (mit Bemerkung). Von Hand
-// bleibt nur vor/nach Fahrt bzw. Kraft fuer die Schweissrate -- und die Badwaage.
-const wKg = walze($("#g-kg"), { min: 55, max: 100, nk: 2, einheit: "kg", key: "gewicht.kg", start: 78.0 });
-gruppe("#g-waage");
-setzeWahl("#g-waage", "waage", last["gewicht.waage"] || "renpho");
-const waage = () => wahl("#g-waage").waage || "renpho";
-gruppe("#g-slot2");
-const slot = () => wahl("#g-slot2").slot || null;
-gruppe("#g-kleidung");
-setzeWahl("#g-kleidung", "kleidung", last["gewicht.kleidung"] || "angezogen");
-$("#g-send").addEventListener("click", () => {
-  const kg = wKg.get(), s = slot(), kl = wahl("#g-kleidung").kleidung || null, wg = waage();
-  if (!s) return toast("Messpunkt wählen");
-  eintragen({ type: s.startsWith("ride") ? "ride-gewicht" : "gewicht",
-              kg, waage: wg, slot: s, kleidung: kl, referenz: false });
-  wKg.merken(); merken("gewicht.waage", wg);
-  if (kl) merken("gewicht.kleidung", kl);
-  setzeWahl("#g-slot2", "slot", null);
-});
-
-// Renpho-CSV kommt seit v40 per LocalSend nach ~/Sync/iphone-inbox, nicht ueber die App.
-
-// Einordnung: schreibt Claude beim Sync nach feedback/gewicht.json
-async function holeEinordnung(){
-  const alt = ls.get(EOK, null); if (alt) renderEinordnung(alt);
-  const token = ls.raw(TK); if (!token || !navigator.onLine) return;
-  try {
-    const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/feedback/gewicht.json?t=${Date.now()}`,
-      { headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github.raw+json" }, cache: "no-store" });
-    if (!r.ok) return;
-    const j = await r.json(); ls.set(EOK, j); renderEinordnung(j);
-  } catch(e){}
-}
-function renderEinordnung(j){
-  const c = $("#eo-card"); if (!j) return;
-  const vz = v => (v > 0 ? "+" : v < 0 ? "−" : "±") + komma(Math.abs(v), 2).replace(/0$/, "");
-  const max = Math.max(0.3, ...(j.posten || []).map(p => Math.abs(p.kg)), Math.abs(j.rest_kg || 0));
-  const bar = v => { const w = Math.min(50, Math.abs(v) / max * 50);
-    return `<div class="eo-bar"><i style="${v >= 0 ? `left:50%` : `right:50%`};width:${w}%;background:${v >= 0 ? "var(--warn)" : "var(--ok)"}"></i></div>`; };
-  const dat = s => s ? new Date(s).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" }) : "";
-  const d = j.darm;
-  c.innerHTML = `<h2 style="margin-top:0">Einordnung · ${esc(dat(j.erstellt))}</h2>
-    ${d ? `<div class="sub">noch im Darm, über dem Grundfüllstand</div>
-      <div class="eo-darm"><b>~${Math.round(d.g / 50) * 50} g</b>
-      <span>${d.lo != null ? `(${Math.round(d.lo / 50) * 50}–${Math.round(d.hi / 50) * 50})` : ""}
-      ${d.tage_seit != null ? ` · letzter Stuhlgang vor ${komma(d.tage_seit, 1).replace(",0", "")} Tagen` : ""}</span></div>` : ""}
-    ${j.messung ? `<div class="eo-delta">${esc(dat(j.vergleich?.datum))} ${j.vergleich ? komma(j.vergleich.kg) : ""} → ${esc(dat(j.messung.datum))} <b>${komma(j.messung.kg)} kg</b>
-      ${j.delta_kg != null ? ` (${vz(j.delta_kg)} kg)` : ""}</div>` : ""}
-    ${(j.posten || []).map(p => `<div class="eo-row"><span>${esc(p.name)}</span><span class="v">${vz(p.kg)}</span>${bar(p.kg)}</div>`).join("")}
-    ${j.rest_kg != null ? `<div class="eo-row"><span>Rest (Rauschen ±${komma(j.rauschen_kg || 0.3, 1)})</span><span class="v">${vz(j.rest_kg)}</span>${bar(j.rest_kg)}</div>` : ""}
-    ${j.fazit ? `<div class="eo-fazit">${esc(j.fazit)}</div>` : ""}`;
-  c.hidden = false;
-}
-
-// ---------- Klo ----------
-const wDiff = walze($("#k-diff"), { min: 50, max: 2000, step: 50, einheit: "g", key: "klo.diff", start: 300 });
-function kloRender(){
-  const art = wahl("#k-art").art || "pipi", wieg = wahl("#k-mo").mo === "wieg";
-  $("#farbe-box").hidden = art === "stuhl";
-  $("#kons-box").hidden = art === "pipi";
-  $("#wieg-box").hidden = !wieg; $("#kat-box").hidden = wieg;
-}
-gruppe("#k-art", kloRender); gruppe("#k-mo", kloRender);
-gruppe("#k-gr"); gruppe("#k-fa"); gruppe("#k-ko");
-kloRender();
-// Fehler der Differenz zweier Ablesungen: Raster / Wurzel 3 (Bad 100 g -> 58, Renpho 50 g -> 29)
-const KLO_FEHLER = { renpho: 29, bad: 58 };
-const kloWaage = () => wahl("#k-waage").waage || "renpho";
-const kloFehlerRender = () => $("#k-fehler").textContent =
-  `${kloWaage() === "bad" ? "Badwaage" : "Renpho"}, ±${KLO_FEHLER[kloWaage()]} g`;
-gruppe("#k-waage", kloFehlerRender);
-setzeWahl("#k-waage", "waage", last["klo.waage"] || "renpho");
-kloFehlerRender();
-$("#k-send").addEventListener("click", () => {
-  const art = wahl("#k-art").art || "pipi", gewogen = wahl("#k-mo").mo === "wieg";
-  const p = { type: "klo", art };
-  if (gewogen){
-    const wg = kloWaage();
-    p.masse_g = wDiff.get(); p.erfassung = "gewogen"; p.bekleidet = true;
-    p.waage = wg; p.fehler_g = KLO_FEHLER[wg];
-    wDiff.merken(); merken("klo.waage", wg);
-  } else { p.groesse = wahl("#k-gr").gr || "mittel"; p.erfassung = "kategorie"; }
-  if (art !== "stuhl"){ const f = wahl("#k-fa").fa; if (f) p.farbe = f; }
-  if (art !== "pipi") p.konsistenz = wahl("#k-ko").ko || "normal";
-  eintragen(p);
-});
 
 // ---------- Training ----------
 // Der Zustand liegt im localStorage und die Uhren rechnen aus Zeitstempeln --
@@ -2507,32 +2279,6 @@ $("#flush").addEventListener("click", flush);
 window.addEventListener("online", flush);
 setInterval(flush, 60000);
 
-// ---------- Tagesrueckblick ----------
-// Vor 5 Uhr ist der Rueckblick fast immer der vom Vortag.
-// "heute/gestern" gilt ab dem Moment, in dem Leone anfaengt (Aufnahme, Text, Foto), nicht ab dem
-// Senden: am 29.09. um 23:57 angefangen, 00:03 gesendet -> landete bis v37 auf dem 30.09.
-const rbFotos = fotoSammler($("#rb-fotos")), rbRec = recorder($("#rb-rec"));
-let rbBasis = null, rbHand = false;
-gruppe("#rb-tag", () => { rbHand = true; });
-const rbTagSetzen = () => setzeWahl("#rb-tag", "tag", (rbBasis || new Date()).getHours() < 5 ? "gestern" : "heute");
-const rbAnfang = () => { if (!rbBasis){ rbBasis = new Date(); if (!rbHand) rbTagSetzen(); } };
-$("#rb-rec").addEventListener("click", rbAnfang, true);
-$("#rb-text").addEventListener("input", rbAnfang);
-$("#rb-fotos").addEventListener("change", rbAnfang, true);
-// App bleibt auf dem iPhone oft tagelang offen: ohne angefangenen Rueckblick die Vorwahl auffrischen
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !rbBasis && !rbHand) rbTagSetzen(); });
-rbTagSetzen();
-$("#rb-send").addEventListener("click", async () => {
-  const text = $("#rb-text").value.trim(), fotos = rbFotos.get(), audio = rbRec.get();
-  if (audio === "laeuft") return toast("Aufnahme erst stoppen");
-  if (!text && !fotos.length && !audio) return toast("Sprachnachricht, Text oder Screenshot nötig");
-  const d = new Date(rbBasis || Date.now()); if ((wahl("#rb-tag").tag || "heute") === "gestern") d.setDate(d.getDate() - 1);
-  const datum = isoAus(d).slice(0, 10);
-  await eintragen({ type: "tagesrueckblick", datum, beschreibung: text || null },
-                  { medien: [...fotos, ...(audio ? [audio] : [])], ordner: "tag" });
-  $("#rb-text").value = ""; rbFotos.reset(); rbRec.reset(); rbBasis = null; rbHand = false; rbTagSetzen();
-});
-
 // ---------- Vorlesung (v58) ----------
 // Aufnahme in 8-MB-Teilen nach vorlesung-audio/audio/<id>/, zuletzt auftraege/<id>.json. Der Auftrag
 // startet die GitHub Action (Groq whisper-large-v3-turbo), die status/<id>.json, uebersicht.json und
@@ -2694,7 +2440,6 @@ if (tr) uebGrid();
 zeigeTab(TITEL[startTab] ? startTab : "essen");
 trRender(true); if (tr) wachHalten();
 aufraeumen().then(() => { render(); flush(); });
-holeEinordnung();
 })();
 </script>
 </body>
