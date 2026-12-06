@@ -1,7 +1,7 @@
 // Logger -- Konstanten, Speicher, Hilfen, Walze, Fotos, Sprachnachricht, Zeitpunkt, Warteschlange. Klassisches Skript: oberste const/function sind
 // fuer die spaeter geladenen Dateien sichtbar. Reihenfolge steht in index.html.
 "use strict";
-const VERSION = 70;
+const VERSION = 71;
 const MILCH_NAME = { hafermilch_edeka_fermentiert: "Hafermilch (Edeka ferm.)", hafermilch: "Hafer Natur (Edeka)",
                      hafermilch_rewe_natur: "Hafer Natur (REWE)", hafermilch_dm_natur: "Hafer Natur (dm)", milch_fettarm: "Kuhmilch 1,5 %" };
 const OWNER = "Llireon", REPO = "ernaehrung-data", VL_REPO = "vorlesung-audio";
@@ -341,6 +341,7 @@ async function eintragen(payload, { medien = [], ts: tsFix = null, ordner = "ess
              payload: p, sent: false, error: null });
   queue.push(...neu);
   if (!saveQ()) toast("Speicher voll – bitte synchronisieren");
+  if (typeof tsMerke === "function") tsMerke(p);   // Live-Tagesstand (tagesstand.js, v71)
   render(); flush();
   if (!quiet) toast(zeitOverride && !tsFix ? `eingetragen – ${zeitOverride.tag} ${zeitOverride.hhmm}` : "eingetragen");
   return p;

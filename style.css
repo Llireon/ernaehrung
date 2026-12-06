@@ -291,3 +291,9 @@ body.training nav#tabs, body.training #zeitbar, body.training #heute{display:non
   border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;font-size:15px}
 .se-p small{opacity:.7;white-space:nowrap}
 .se-p span small{white-space:normal}
+/* Live-Tagesstand (v71, tagesstand.js) */
+.ts-card .sub{margin:4px 0 0}
+.ts-kopf{display:flex;align-items:baseline;gap:8px}
+.ts-kopf b{font-size:2rem;line-height:1.1;color:var(--c-essen);font-variant-numeric:tabular-nums}
+.ts-kopf b.ts-drueber{color:var(--c-training)}
+.ts-k{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--c-essen) 14%,transparent)}
