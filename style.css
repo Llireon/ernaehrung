@@ -297,3 +297,6 @@ body.training nav#tabs, body.training #zeitbar, body.training #heute{display:non
 .ts-kopf b{font-size:2rem;line-height:1.1;color:var(--c-essen);font-variant-numeric:tabular-nums}
 .ts-kopf b.ts-drueber{color:var(--c-training)}
 .ts-k{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--c-essen) 14%,transparent)}
+.ts-v{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:.92rem}
+.ts-v .chip{flex:none}
+.ts-v.ts-warn span{color:var(--c-training);font-weight:600}

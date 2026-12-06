@@ -12,8 +12,12 @@ const tsProdukt = id => produkte.find(p => p.id === id);
 function tsWerte(p){
   if (p.type === "essen" && p.summe){
     let k = 0;
-    for (const x of p.posten || []){ const pr = tsProdukt(x.produkt); if (pr && pr.k) k += pr.k * x.menge_g / 100; }
-    return { kcal: p.summe.kcal || 0, p: p.summe.protein || 0, kh: p.summe.kh || 0, k };
+    const g = {};   // Gramm je Produkt, fuer den Vorrat (v72)
+    for (const x of p.posten || []){
+      const pr = tsProdukt(x.produkt); if (pr && pr.k) k += pr.k * x.menge_g / 100;
+      if (x.produkt) g[x.produkt] = (g[x.produkt] || 0) + x.menge_g;
+    }
+    return { kcal: p.summe.kcal || 0, p: p.summe.protein || 0, kh: p.summe.kh || 0, k, g };
   }
   if (p.type === "trinken" && p.kh){       // Radflasche: wie tagesziel.zufuhr()
     const pr = p.produkt && tsProdukt(p.produkt);
@@ -24,10 +28,11 @@ function tsWerte(p){
   return null;
 }
 function tsMerke(p){
-  const w = tsWerte(p); if (!w) return;
+  const w = p.type === "packung" ? { packung: { produkt: p.produkt, inhalt_g: p.inhalt_g } } : tsWerte(p);
+  if (!w) return;
   const grenze = isoAus(new Date(Date.now() - 2 * 864e5)).slice(0, 10);
   const liste = ls.get(TSE, []).filter(e => e.tag >= grenze);
-  liste.push({ id: p.id, tag: (p.esstag || p.ts).slice(0, 10), ...w });
+  liste.push({ id: p.id, tag: (p.esstag || p.ts).slice(0, 10), ts: p.ts, ...w });
   ls.set(TSE, liste); tsRender();
 }
 
@@ -51,7 +56,7 @@ function tsRender(){
                     : { kcal: 0, p: 0, kh: 0, k: 0 };
   let wartet = 0;
   for (const e of ls.get(TSE, [])){
-    if (e.tag !== t || gezaehlt.has(e.id)) continue;
+    if (e.tag !== t || gezaehlt.has(e.id) || e.packung) continue;
     if (e.wartet){ wartet++; continue; }
     g.kcal += e.kcal; g.p += e.p; g.kh += e.kh; g.k += e.k;
   }
@@ -73,8 +78,43 @@ function tsRender(){
   }
   host.innerHTML = `<div class="ts-kopf"><b class="${offen < 0 ? "ts-drueber" : ""}">${offen < 0 ? "+" + (-offen) : offen}</b>
       <span>kcal ${offen < 0 ? "über dem Ziel" : "offen"}</span></div>
-    ${zeilen.map(z => `<p class="sub">${esc(z)}</p>`).join("")}${kHinweis}`;
+    ${zeilen.map(z => `<p class="sub">${esc(z)}</p>`).join("")}${kHinweis}${tsVorrat(tj)}`;
 }
+
+// ---------- Proteinpulver-Vorrat (v72): Rest/Rate vom PC (scripts/vorrat.py), eigener Verbrauch live abgezogen ----------
+const tsDatum = d => `${d.getDate()}.${d.getMonth() + 1}.`;
+function tsVorrat(tj){
+  const zeilen = [];
+  const gezaehlt = new Set(tj.ids || []), packZaehlt = new Set(tj.vorrat_ids || []);
+  const eigene = ls.get(TSE, []).filter(e => e.tag >= tj.tag);
+  for (const v of tj.vorrat || []){
+    let rest = v.rest_g, abTs = "";
+    const neuP = eigene.filter(e => e.packung && e.packung.produkt === v.produkt && !packZaehlt.has(e.id)).pop();
+    if (neuP){ rest = neuP.packung.inhalt_g; abTs = neuP.ts || neuP.tag; }
+    for (const e of eigene)
+      if (e.g && e.g[v.produkt] && !gezaehlt.has(e.id) && (e.ts || e.tag) >= abTs)
+        rest -= e.g[v.produkt];
+    rest = Math.max(0, Math.round(rest));
+    const name = /casein/.test(v.produkt) ? "Kasein" : v.n;
+    let text, warn = false;
+    if (v.rate_g > 0){
+      const tage = Math.floor(rest / v.rate_g), bis = new Date(Date.now() + tage * 864e5),
+            ab = new Date(bis.getTime() - v.vorlauf_tage * 864e5);
+      warn = tage <= v.vorlauf_tage;
+      text = warn ? `${name} jetzt bestellen – noch ~${rest} g, reicht ~${tage} Tag${tage === 1 ? "" : "e"}`
+                  : `${name}: noch ~${rest} g, reicht bis ca. ${tsDatum(bis)} · bestellen ab ${tsDatum(ab)}`;
+    } else text = `${name}: noch ~${rest} g`;
+    zeilen.push(`<div class="ts-v${warn ? " ts-warn" : ""}"><span>${esc(text)}</span>
+      <button class="chip" data-pack="${esc(v.produkt)}" data-inhalt="${v.inhalt_g}">neue Packung</button></div>`);
+  }
+  return zeilen.join("");
+}
+$("#ts-card").addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-pack]"); if (!b) return;
+  const g = parseInt(prompt("Neue Packung angebrochen – Inhalt in g:", b.dataset.inhalt), 10);
+  if (!(g > 0)) return;
+  await eintragen({ type: "packung", produkt: b.dataset.pack, inhalt_g: g });
+});
 
 document.addEventListener("visibilitychange", () => { if (!document.hidden){ tsRender(); holeTag(); } });
 tsRender(); holeTag();
