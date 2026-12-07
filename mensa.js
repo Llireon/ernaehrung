@@ -1,13 +1,15 @@
 // Logger -- Mensa (v75): Speiseplan des Tages fuer die TU-Mensa Hardenbergstrasse und Veggie 2.0,
 // getrennt nach Mensa (Leone 06.12.), gemeinsame Gerichte als "beide" markiert. Quelle OpenMensa
 // (spiegelt den stw-Plan; stw.berlin selbst erlaubt keinen Abruf aus der App und hat keine Naehrwerte).
-// Der Eintrag geht als essen mit Feld mensa{datum, gerichte[]} + Foto raus; die kcal schaetzt Claude beim Sync.
+// Der Eintrag geht als essen mit Feld mensa{datum, gerichte[]} + Foto raus, optional kcal_selbst (v80);
+// die Zusammensetzung schaetzt Claude in der Action (scripts/cloud_schaetzung.py).
 "use strict";
 const MENSEN = { 2019: "Hardenbergstraße", 2021: "Veggie 2.0" };
 const MENSA_KEY = { 2019: "hardenberg", 2021: "veggie" };
 const MK = "ernaehrung.mensa.v1";
 const MKAT = ["Essen", "Aktionen", "Beilagen", "Suppen", "Vorspeisen", "Salate", "Desserts"];
-const mFotos = fotoSammler($("#m-fotos"));
+const mFotos = fotoSammler($("#m-fotos")), wMk = walze($("#m-kcal"), KCAL_WZ);   // v80
+kcalSchnell($("#m-kcal-q"), wMk);
 let mPlan = null, mDatum = null, mGewaehlt = [];
 
 gruppe("#m-mensa", () => mRender());
@@ -77,6 +79,7 @@ $("#m-send").addEventListener("click", async () => {
   const beschreibung = `Mensa${orte.length ? " " + orte.join(" + ") : ""}: `
     + (mGewaehlt.length ? mGewaehlt.map(g => g.name).join(" + ") : "siehe Foto") + (text ? ` – ${text}` : "");
   await eintragen({ type: "essen", mensa: { datum: mDatum || mensaTag(), gerichte: mGewaehlt.map(g => ({ ...g })) },
-                    beschreibung, vertrauen: fotos.length ? "gut" : "grob" }, { medien: fotos, ordner: "essen" });
-  mGewaehlt = []; mFotos.reset(); $("#m-text").value = ""; mRender(); zuKachel();
+                    beschreibung, vertrauen: fotos.length ? "gut" : "grob", ...(wMk.get() ? { kcal_selbst: wMk.get() } : {}) },
+                  { medien: fotos, ordner: "essen" });
+  mGewaehlt = []; mFotos.reset(); $("#m-text").value = ""; wMk.set(null); mRender(); zuKachel();
 });

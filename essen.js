@@ -3,15 +3,25 @@
 "use strict";
 // ---------- Essen ----------
 const fFotos = fotoSammler($("#f-fotos")), fRec = recorder($("#f-rec"));
+// v80: eigene kcal (optional) -- zaehlen sofort, Claude liefert nur die Zusammensetzung (Mikros)
+const KCAL_WZ = { min: 20, max: 2500, step: 10, einheit: "kcal", leer: "–", start: null };
+// Schnellwahl, weil die Walze bei 20 beginnt: ein Tipp springt in die Naehe, Feinschliff per Wisch
+function kcalSchnell(host, w){
+  host.innerHTML = [null, 300, 500, 700, 900, 1200].map(v => `<button class="chip" data-v="${v ?? ""}">${v ?? "–"}</button>`).join("");
+  host.addEventListener("click", ev => { const b = ev.target.closest("[data-v]"); if (b) w.set(b.dataset.v ? +b.dataset.v : null, true); });
+}
+const wFk = walze($("#f-kcal"), KCAL_WZ);
+kcalSchnell($("#f-kcal-q"), wFk);
 gruppe("#f-vert");
 $("#f-send").addEventListener("click", async () => {
   const text = $("#f-text").value.trim(), fotos = fFotos.get(), audio = fRec.get();
   if (audio === "laeuft") return toast("Aufnahme erst stoppen");
   if (!text && !fotos.length && !audio) return toast("Text, Foto oder Sprachnachricht nötig");
   const medien = [...fotos, ...(audio ? [audio] : [])];
-  await eintragen({ type: "essen", beschreibung: text || null, vertrauen: wahl("#f-vert").v || "gut" },
-                  { medien, ordner: "essen" });
-  $("#f-text").value = ""; fFotos.reset(); fRec.reset();
+  const kcal = wFk.get();
+  await eintragen({ type: "essen", beschreibung: text || null, vertrauen: wahl("#f-vert").v || "gut",
+                    ...(kcal ? { kcal_selbst: kcal } : {}) }, { medien, ordner: "essen" });
+  $("#f-text").value = ""; fFotos.reset(); fRec.reset(); wFk.set(null);
 });
 
 // ---------- Kacheln (v75) ----------

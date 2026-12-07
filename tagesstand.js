@@ -28,8 +28,15 @@ function tsWerte(p){
   if (p.type === "essen" && p.rezept){       // v73: Porridge/Crepes sofort rechnen wie sync.aufloesen()
     const w = tsRezept(p); if (w) return w;
   }
-  if ((p.type === "essen" && !p.supplement) || p.type === "kochen") return { wartet: true };
+  // v80: Freitext/Foto/Mensa -- eigene kcal zaehlen sofort, sonst "wartet" bis zur Cloud-Schaetzung
+  if (p.type === "essen" && !p.supplement)
+    return p.kcal_selbst ? { kcal: p.kcal_selbst, p: 0, kh: 0, k: 0, frei: tsTitel(p) } : { wartet: true, frei: tsTitel(p) };
+  if (p.type === "kochen") return { wartet: true };
   return null;
+}
+function tsTitel(p){
+  const g = p.mensa && (p.mensa.gerichte || [])[0];
+  return ((g && g.name) || (p.beschreibung || "").split(" – ")[0] || ((p.fotos || []).length ? "Foto" : "Essen")).slice(0, 48);
 }
 
 // Rezeptdaten kommen mit der Produktliste (feedback/produkte.json -> rezepte, scripts/produkte_push.py).
@@ -65,12 +72,14 @@ function tsRezept(p){
   return null;
 }
 function tsMerke(p){
-  const w = p.type === "packung" ? { packung: { produkt: p.produkt, inhalt_g: p.inhalt_g } } : tsWerte(p);
+  const w = p.type === "packung" ? { packung: { produkt: p.produkt, inhalt_g: p.inhalt_g } }
+          : p.type === "korrektur" ? { korrektur: { ziel_id: p.ziel_id, kcal: p.kcal_selbst } } : tsWerte(p);
   if (!w) return;
   const grenze = isoAus(new Date(Date.now() - 2 * 864e5)).slice(0, 10);
   const liste = ls.get(TSE, []).filter(e => e.tag >= grenze);
   liste.push({ id: p.id, tag: (p.esstag || p.ts).slice(0, 10), ts: p.ts, ...w });
   ls.set(TSE, liste); tsRender(); seListe();   // v78: Chronik zeigt Eigenes sofort
+  if (w.frei || w.korrektur) setTimeout(() => tsNachsehen(), 20000);   // v80: Action schaetzt in ~1 min
 }
 
 async function holeTag(sofort){
@@ -85,8 +94,13 @@ async function tsAktualisieren(){
   if (tsWartet) return;
   const vorher = (tagJson && tagJson.stand) || "";
   if (!(await abgleichAnstossen())) return;
+  await tsNachsehen(vorher, 8);
+}
+// v80: auch nach Freitext/Foto/Mensa/Korrektur -- der Push startet den Abgleich, die Schaetzung dauert ~1 min
+async function tsNachsehen(vorher = (tagJson && tagJson.stand) || "", runden = 12){
+  if (tsWartet) return;
   tsWartet = true; tsRender();
-  for (let i = 0; i < 8; i++){
+  for (let i = 0; i < runden; i++){
     await new Promise(r => setTimeout(r, 15000));
     await holeTag(true);
     if (((tagJson && tagJson.stand) || "") > vorher) break;
@@ -105,11 +119,26 @@ function tsRender(){
   const g = aktuell ? { kcal: tj.gegessen.kcal, p: tj.gegessen.protein, kh: tj.gegessen.kh, k: tj.gegessen.k_mg }
                     : { kcal: 0, p: 0, kh: 0, k: 0 };
   let wartet = 0;
-  for (const e of ls.get(TSE, [])){
-    if (e.tag !== t || gezaehlt.has(e.id) || e.packung) continue;
+  const sz = (aktuell && tj.schaetzungen) || {}, eigene = ls.get(TSE, []).filter(e => e.tag === t);
+  // v80: kcal je Freitext/Foto/Mensa-Eintrag jetzt (Cloud-Stand oder eigene Kopie), dann offene Korrekturen
+  const frei = {};
+  for (const [id, x] of Object.entries(sz)) frei[id] = { ...x, gezaehlt: gezaehlt.has(id) };
+  for (const e of eigene){
+    if (gezaehlt.has(e.id) || e.packung || e.korrektur) continue;
+    if (e.frei) frei[e.id] = { titel: e.frei, kcal: e.wartet ? null : e.kcal, kcal_selbst: e.wartet ? null : e.kcal,
+                               bestaetigt: !e.wartet, gezaehlt: false };
     if (e.wartet){ wartet++; continue; }
     g.kcal += e.kcal; g.p += e.p; g.kh += e.kh; g.k += e.k;
   }
+  const korr = {};
+  for (const e of eigene) if (e.korrektur && !gezaehlt.has(e.id)) korr[e.korrektur.ziel_id] = e.korrektur.kcal;
+  for (const [id, kcal] of Object.entries(korr)){
+    const f = frei[id]; if (!f) continue;
+    if (f.kcal == null){ if (!f.gezaehlt) wartet--; g.kcal += kcal; }
+    else g.kcal += kcal - f.kcal;
+    Object.assign(f, { kcal, kcal_selbst: kcal, bestaetigt: true });
+  }
+  tsFrei = frei;
   const ziel = aktuell ? tj.ziel : tj.ruhetag_ziel;
   const offen = Math.round(ziel - g.kcal);
   // v77: fuer Woche + Trend (woche.js) -- der heutige Tag zaehlt live mit
@@ -122,6 +151,8 @@ function tsRender(){
   if (!aktuell) zeilen.push(`Ruhetag-Ziel – Aktivität kommt mit dem nächsten Abgleich dazu.`);
   else if (!tj.aktivitaet) zeilen.push(`Noch keine Aktivität im Ziel – Fahrt/Training zählt nach dem nächsten Abgleich.`);
   if (wartet) zeilen.push(`+ ${wartet} Eintr${wartet > 1 ? "äge warten" : "ag wartet"} auf Claude (nicht mitgezählt).`);
+  const unbest = Object.values(frei).filter(f => !f.bestaetigt && f.kcal != null).length;
+  if (unbest) zeilen.push(`${unbest} Eintr${unbest > 1 ? "äge zählen" : "ag zählt"} mit Claudes kcal – noch nicht von dir bestätigt.`);
   // Kalium: abends, wenn die Luecke deutlich ist -> KCl (1 g = 524 mg K, max. ~2 g; SKILL.md Mikros)
   const kz = tj.kalium_ziel_mg || 4400, kl = kz - g.k;
   let kHinweis = "";
@@ -131,7 +162,7 @@ function tsRender(){
   }
   host.innerHTML = `<div class="ts-kopf"><b class="${offen < 0 ? "ts-drueber" : ""}">${offen < 0 ? "+" + (-offen) : offen}</b>
       <span>kcal ${offen < 0 ? "über dem Ziel" : "offen"}</span></div>
-    ${zeilen.map(z => `<p class="sub">${esc(z)}</p>`).join("")}${kHinweis}${tsVorrat(tj)}${tsStandZeile(tj)}`;
+    ${zeilen.map(z => `<p class="sub">${esc(z)}</p>`).join("")}${kHinweis}${tsFreiListe(frei)}${tsVorrat(tj)}${tsStandZeile(tj)}`;
 }
 function tsStandZeile(tj){
   const w = (tj && tj.warnungen) || [];
@@ -171,11 +202,47 @@ function tsVorrat(tj){
 }
 $("#ts-card").addEventListener("click", async ev => {
   if (ev.target.closest("#ts-akt")){ tsAktualisieren(); return; }
+  const kb = ev.target.closest("[data-kcal]");
+  if (kb){ tsKcalDialog(kb.dataset.kcal); return; }
   const b = ev.target.closest("[data-pack]"); if (!b) return;
   const g = parseInt(prompt("Neue Packung angebrochen – Inhalt in g:", b.dataset.inhalt), 10);
   if (!(g > 0)) return;
   await eintragen({ type: "packung", produkt: b.dataset.pack, inhalt_g: g });
 });
+
+// ---------- v80: Claudes Schaetzung + eigene kcal je Freitext/Foto/Mensa-Eintrag ----------
+// Claude (GitHub Action, scripts/cloud_schaetzung.py) zerlegt das Essen in Posten; die kcal setzt Leone selbst,
+// alle Posten werden darauf skaliert (Mikros folgen). Claudes kcal = Anhaltspunkt bzw. eher Obergrenze.
+let tsFrei = {};
+function tsFreiListe(frei){
+  const z = Object.entries(frei); if (!z.length) return "";
+  return `<div class="ts-frei">${z.map(([id, f]) => {
+    const claude = f.kcal_claude != null ? `Claude ~${Math.round(f.kcal_claude)}` : "Claude schätzt …";
+    const du = f.kcal_selbst != null ? `du ${Math.round(f.kcal_selbst)}` : f.kcal != null ? "nicht bestätigt" : "noch ohne kcal";
+    return `<div class="ts-v"><span><b>${esc(f.titel || "Essen")}</b><br><small>${esc(claude)} · ${esc(du)}</small></span>
+      <button class="chip${f.bestaetigt ? "" : " ts-offen"}" data-kcal="${esc(id)}">${f.bestaetigt ? "ändern" : "kcal setzen"}</button></div>`;
+  }).join("")}</div>`;
+}
+function tsKcalDialog(id){
+  const f = tsFrei[id] || {};
+  const start = f.kcal_selbst ?? (f.kcal_claude != null ? Math.round(f.kcal_claude / 10) * 10 : f.kcal) ?? 500;
+  const o = document.createElement("div"); o.className = "kc-sheet";
+  o.innerHTML = `<div class="card"><h2>${esc(f.titel || "Essen")}</h2>
+    <p class="sub">${f.kcal_claude != null ? `Claude schätzt ~${Math.round(f.kcal_claude)} kcal (eher Obergrenze).` : "Claudes Schätzung kommt noch."}
+      Deine Zahl skaliert alle Zutaten, die Mikros folgen.</p>
+    <div class="kc-wz"></div>
+    <button class="go" data-ok>übernehmen</button><button class="go sek" data-zu>abbrechen</button></div>`;
+  document.body.appendChild(o);
+  const w = walze(o.querySelector(".kc-wz"), { min: 20, max: 2500, step: 10, einheit: "kcal", start });
+  w.set(start);
+  o.addEventListener("click", async ev => {
+    if (ev.target === o || ev.target.closest("[data-zu]")) return o.remove();
+    if (!ev.target.closest("[data-ok]")) return;
+    o.remove();
+    await eintragen({ type: "korrektur", ziel_id: id, kcal_selbst: w.get() }, { quiet: true });
+    toast(`${w.get()} kcal übernommen`);
+  });
+}
 
 document.addEventListener("visibilitychange", () => { if (!document.hidden){ tsRender(); holeTag(); } });
 tsRender(); holeTag(); seListe();

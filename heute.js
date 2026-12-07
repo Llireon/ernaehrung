@@ -102,6 +102,7 @@ function beschreibe(p){
     (p.mensa.gerichte || []).forEach(g => z.push(`${g.name} (${g.mensa === "veggie" ? "Veggie 2.0" : "Hardenbergstr."})`));
     const notiz = (p.beschreibung || "").split(" – ")[1]; if (notiz) z.push(notiz);
     const nf = (p.fotos || []).length; if (nf) z.push(`${nf} Foto${nf > 1 ? "s" : ""} · Claude schätzt`);
+    if (p.kcal_selbst) z.push(`${p.kcal_selbst} kcal (deine Schätzung)`);
   } else if (t === "essen" && p.supplement){
     titel = p.supplement === "kreatin" ? "Kreatin" : p.supplement === "vitamin_d3_2000ie" ? "Vitamin D3" : p.supplement;
     z.push(p.supplement === "kreatin" ? "1 Messlöffel (~5 g)" : p.supplement === "vitamin_d3_2000ie" ? "1 Tablette, 2000 IE" : (p.beschreibung || ""));
@@ -110,7 +111,9 @@ function beschreibe(p){
     text = p.beschreibung;
     const nf = (p.fotos || []).length + (p.foto ? 1 : 0);
     z.push([nf ? `${nf} Foto${nf > 1 ? "s" : ""}` : null, p.audio ? "Sprachnachricht" : null,
-            `Vertrauen ${p.vertrauen}`].filter(Boolean).join(" · "));
+            `Vertrauen ${p.vertrauen}`, p.kcal_selbst ? `${p.kcal_selbst} kcal (deine)` : null].filter(Boolean).join(" · "));
+  } else if (t === "korrektur"){                          // v80: eigene kcal fuer einen geschaetzten Eintrag
+    titel = `kcal korrigiert: ${p.kcal_selbst}`;
   } else if (t === "trinken"){
     const nm = { wasser: "Wasser", kaffee: "Kaffee", tee: "Tee", sport: "Sportgetränk" };
     titel = `${p.ml} ml ${nm[p.was] || p.was}`;

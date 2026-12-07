@@ -8,11 +8,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Logger</title>
-<link rel="stylesheet" href="style.css?v=79">
+<link rel="stylesheet" href="style.css?v=80">
 </head>
 <body>
 <header>
-  <span class="brand">Logger<small>v79</small></span>
+  <span class="brand">Logger<small>v80</small></span>
   <span id="sync"><span class="dot"></span><span id="syncTxt">—</span></span>
   <button class="icon-btn" id="zahnrad" aria-label="Einstellungen">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -90,8 +90,12 @@
       <div id="m-fotos"></div>
       <textarea id="m-text" aria-label="Notiz zum Mensa-Essen" style="margin-top:10px"
         placeholder="Notiz, z. B. doppelt Reis, halbe Kelle Soße"></textarea>
+      <div class="wz-lab"><span>kcal (deine Schätzung)</span><span class="d">optional</span></div>
+      <div id="m-kcal"></div>
+      <div class="quick" id="m-kcal-q"></div>
       <button class="go" id="m-send">Mensa eintragen</button>
-      <p class="hint">Die Kalorien schätzt Claude beim nächsten Sync aus Gericht und Foto.</p>
+      <p class="hint">Deine kcal zählen sofort. Claude zerlegt das Essen in ~1 min in Zutaten (für Protein und Mikros)
+        und skaliert sie auf deine Zahl; ohne Zahl zählt vorläufig Claudes Schätzung.</p>
     </div>
 
     <div id="se-wahl" class="box" hidden>
@@ -113,6 +117,9 @@
       placeholder="z. B. Etikett vom neuen Müsli, 60 g abgewogen"></textarea>
     <div id="f-fotos"></div>
     <div id="f-rec" class="rec"></div>
+    <div class="wz-lab"><span>kcal (deine Schätzung)</span><span class="d">optional</span></div>
+    <div id="f-kcal"></div>
+    <div class="quick" id="f-kcal-q"></div>
     <h2>Vertrauen</h2>
     <div class="seg" id="f-vert">
       <button data-v="exakt">exakt<br><small style="font-weight:500;opacity:.7">gewogen</small></button>
@@ -420,16 +427,16 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="gemeinsam.js?v=79"></script>
-<script src="heute.js?v=79"></script>
-<script src="essen.js?v=79"></script>
-<script src="schnell.js?v=79"></script>
-<script src="mensa.js?v=79"></script>
-<script src="tagesstand.js?v=79"></script>
-<script src="woche.js?v=79"></script>
-<script src="rad.js?v=79"></script>
-<script src="training.js?v=79"></script>
-<script src="uni.js?v=79"></script>
-<script src="start.js?v=79"></script>
+<script src="gemeinsam.js?v=80"></script>
+<script src="heute.js?v=80"></script>
+<script src="essen.js?v=80"></script>
+<script src="schnell.js?v=80"></script>
+<script src="mensa.js?v=80"></script>
+<script src="tagesstand.js?v=80"></script>
+<script src="woche.js?v=80"></script>
+<script src="rad.js?v=80"></script>
+<script src="training.js?v=80"></script>
+<script src="uni.js?v=80"></script>
+<script src="start.js?v=80"></script>
 </body>
 </html>
