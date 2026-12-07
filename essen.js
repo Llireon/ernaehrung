@@ -15,7 +15,7 @@ $("#f-send").addEventListener("click", async () => {
 });
 
 // Schnellrezepte
-const boxen = { porridge: "#porridge-box", crepes: "#crepes-box", kochen: "#kochen-box", supp: "#supp-box" };
+const boxen = { porridge: "#porridge-box", crepes: "#crepes-box" };
 Object.entries(boxen).forEach(([k, sel]) => $("#r-" + k).addEventListener("click", () => {
   const war = !$(sel).hidden;
   Object.entries(boxen).forEach(([k2, s2]) => { $(s2).hidden = true; $("#r-" + k2).setAttribute("aria-pressed", "false"); });
@@ -39,36 +39,6 @@ $("#p-send").addEventListener("click", () => {
   wPorr.merken(); wLein.merken(); merken("porridge.milch", milch); eintragen(e);
   wSirup.set(null); wMilch.set(null); $("#r-porridge").click();
 });
-// Supplemente (seit v43): fertig aufgeloest wie die Chat-Eintraege, je Haekchen 250 ml Wasser
-const SUPP = {
-  kreatin:           { titel: "Kreatin",    beschreibung: "Kreatin, 1 Messloeffel",          menge_g: 5, vertrauen: "gut" },
-  vitamin_d3_2000ie: { titel: "Vitamin D3", beschreibung: "Vitamin D3 2000 IE (1 Tablette)", menge_g: 1, vertrauen: "exakt" }
-};
-const SUPP_WASSER_ML = 250;
-const suppGewaehlt = () => $$(".sp").filter(b => b.getAttribute("aria-pressed") === "true").map(b => b.dataset.supp);
-const suppWasser = () => {
-  const ml = suppGewaehlt().length * SUPP_WASSER_ML;
-  $("#s-wasser").textContent = ml ? `+ ${ml} ml Wasser (${SUPP_WASSER_ML} ml je Häkchen)` : "nichts gewählt";
-};
-$$(".sp").forEach(b => b.addEventListener("click", () => {
-  b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); suppWasser();
-}));
-$("#s-send").addEventListener("click", async () => {
-  const wahl = suppGewaehlt();
-  if (!wahl.length) return toast("nichts gewählt");
-  const null4 = { kcal: 0, kh: 0, protein: 0, fett: 0 };
-  for (const k of wahl){
-    const s = SUPP[k];
-    await eintragen({ type: "essen", supplement: k, beschreibung: s.beschreibung, vertrauen: s.vertrauen,
-                      posten: [{ produkt: k, menge_g: s.menge_g, naehrwerte: { ...null4 } }],
-                      summe: { ...null4 }, fehler_pct: 0, gegessen: true }, { quiet: true });
-  }
-  const ml = wahl.length * SUPP_WASSER_ML;
-  await eintragen({ type: "trinken", ml, was: "wasser", zu: wahl }, { quiet: true });
-  toast(`${wahl.map(k => SUPP[k].titel).join(" + ")} + ${ml} ml Wasser eingetragen`);
-  $$(".sp").forEach(b => b.setAttribute("aria-pressed", "true")); suppWasser();
-  $("#r-supp").click();
-});
 const belag = { kaese: 0, nutella: 0, marmelade: 0, kombi: 0 };
 $$(".ct").forEach(b => {
   const k = b.dataset.belag; let timer, lang = false;
@@ -89,44 +59,4 @@ $("#c-send").addEventListener("click", () => {
   $$(".ct").forEach(b => { b.querySelector(".n").textContent = "0"; b.setAttribute("aria-pressed", "false"); });
   wCrepes.set(null); $("#r-crepes").click();
 });
-
-// Kochen
-let zutaten = [], zFoto = null;
-gruppe("#z-einheit");
-const wZMenge = walze($("#z-menge"), { min: 0, max: 1500, step: 1, key: "kochen.menge", start: 100 });
-const wErgab = walze($("#ko-ergab"), { min: 1, max: 80, step: 1, leer: "–", start: null });
-const wGegessen = walze($("#ko-gegessen"), { min: 0.5, max: 30, step: 0.5, leer: "–", start: null });
-$("#z-foto").onclick = () => $("#z-file").click();
-$("#z-file").onchange = async ev => {
-  const f = ev.target.files[0]; if (!f) return;
-  zFoto = await bildLaden(f); ev.target.value = "";
-  $("#z-prev").innerHTML = `<div class="thumb"><img src="${zFoto.thumb}" alt=""></div>`;
-};
-function renderZutaten(){
-  $("#z-liste").innerHTML = zutaten.map((z, i) =>
-    `<li><span class="nr">${i + 1}</span><span>${esc(z.name || "(ohne Namen)")} – ${zahl(z.menge)} ${z.einheit}${z.foto ? " 📷" : ""}</span>
-     <button class="x" data-i="${i}" aria-label="Zutat entfernen">×</button></li>`).join("");
-  $$("#z-liste .x").forEach(b => b.onclick = () => { zutaten.splice(+b.dataset.i, 1); renderZutaten(); });
-}
-$("#z-add").onclick = () => {
-  const name = $("#z-name").value.trim(), menge = wZMenge.get();
-  if (!name && !zFoto) return toast("Name oder Foto nötig");
-  if (!(menge > 0)) return toast("Menge fehlt");
-  zutaten.push({ name, menge, einheit: wahl("#z-einheit").e || "g", foto: zFoto });
-  wZMenge.merken(); zFoto = null; $("#z-name").value = ""; $("#z-prev").innerHTML = "";
-  renderZutaten(); toast("gemerkt");
-};
-$("#ko-send").onclick = async () => {
-  if (!zutaten.length) return toast("keine Zutaten");
-  const medien = [], liste = zutaten.map(z => {
-    const eintrag = { name: z.name || null, menge: z.menge, einheit: z.einheit, foto: null };
-    if (z.foto) medien.push({ ...z.foto, feld: p => { eintrag.foto = p; } });
-    return eintrag;
-  });
-  await eintragen({ type: "kochen", session: newId(), gericht: $("#ko-gericht").value.trim() || null,
-                    zutaten: liste, ergab_portionen: wErgab.get(), davon_gegessen: wGegessen.get() },
-                  { medien, ordner: "rezepte", sammeln: false });
-  zutaten = []; renderZutaten(); $("#ko-gericht").value = "";
-  wErgab.set(null); wGegessen.set(null); $("#r-kochen").click();
-};
-
+// Supps und Kochen seit v74 raus (Leone 07.12.: kommen spaeter neu). Code: git show 2a3678f:essen.js
