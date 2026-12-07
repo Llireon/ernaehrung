@@ -4,7 +4,7 @@
 // Eigene Eintraege merkt sich eintragen() ueber tsMerke() -- die Queue wird nach dem Senden geleert.
 "use strict";
 const TJK = "ernaehrung.tag.v1", TSE = "ernaehrung.tagesstand.eigene.v1";
-let tagJson = ls.get(TJK, null), tsGeholt = 0;
+let tagJson = ls.get(TJK, null), tsGeholt = 0, tsLive = null;
 const heuteTag = () => nowIso().slice(0, 10);
 const tsProdukt = id => produkte.find(p => p.id === id);
 
@@ -98,6 +98,9 @@ function tsRender(){
   }
   const ziel = aktuell ? tj.ziel : tj.ruhetag_ziel;
   const offen = Math.round(ziel - g.kcal);
+  // v77: fuer Woche + Trend (woche.js) -- der heutige Tag zaehlt live mit
+  tsLive = { tag: t, ziel, kcal: g.kcal, erhaltung: aktuell ? tj.erhaltung : null };   // null -> woche.js: ziel + defizit
+  if (typeof woRender === "function") woRender();
   const [lo, hi] = tj.protein_ziel || [0, 0];
   const pOffen = g.p >= hi ? "Protein erreicht" : g.p >= lo ? `Protein noch bis ${Math.round(hi - g.p)} g`
                : `Protein noch ${Math.round(lo - g.p)}–${Math.round(hi - g.p)} g`;
