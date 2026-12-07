@@ -368,3 +368,7 @@ path.wo-sel{stroke:var(--fg);stroke-width:1.5}
 .wo-leg{display:flex;gap:14px;font-size:12px;color:var(--dim);margin-top:4px}
 .wo-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .wo-k-unter{background:var(--viz-pos)} .wo-k-ueber{background:var(--viz-neg)}
+
+/* v78 Chronik */
+.se-chronik{font-size:13px;color:var(--dim);margin:12px 0 2px;font-weight:600}
+.se-mehr{margin-top:8px}

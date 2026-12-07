@@ -30,12 +30,38 @@ function seListe(){
   const host = $("#se-liste"); if (!host) return;
   if (!produkte.length){ host.innerHTML = `<p class="hint">Produktliste kommt beim nächsten Sync am PC.</p>`; return; }
   const q = $("#se-suche").value.trim();
-  if (!q){ host.innerHTML = ""; return; }
+  if (!q){ host.innerHTML = seChronik(); return; }
   const t = seTreffer(q);
   host.innerHTML = t.length ? t.map(p => `<button class="se-p" data-id="${esc(p.id)}">
       <span>${esc(kurz(p))}${marke(p) ? ` <small>${esc(marke(p))}</small>` : ""}</span>
       <small>${Math.round(p.kcal)} kcal · ${komma(p.p)} P</small></button>`).join("")
     : `<p class="hint">Nichts gefunden – dann oben als Text/Foto eintragen.</p>`;
+}
+// Chronik (v78): bei leerer Suche "Zuletzt gegessen", neuestes zuerst. Vom PC je Produkt das letzte Mal allein
+// gegessen (l = Zeit, lg = Menge, produkte_push.py), dazu eigene noch nicht gesyncte Eintraege (tagesstand.js, TSE).
+const CHRONIK_N = 8;
+function seZeit(ts){
+  const t = ts.slice(0, 10), uhr = ts.slice(11, 16), h = nowIso().slice(0, 10);
+  const gestern = isoAus(new Date(Date.now() - 864e5)).slice(0, 10);
+  if (t === h) return `heute ${uhr}`;
+  if (t === gestern) return `gestern ${uhr}`;
+  const d = new Date(t + "T12:00:00"), tage = Math.round((new Date(h + "T12:00:00") - d) / 864e5);
+  return tage < 7 ? `${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][d.getDay()]} ${uhr}` : `${d.getDate()}.${d.getMonth() + 1}.`;
+}
+function seChronik(){
+  const zuletzt = {};
+  for (const p of produkte) if (p.l) zuletzt[p.id] = { ts: p.l, g: p.lg ?? p.g };
+  for (const e of (typeof TSE === "string" ? ls.get(TSE, []) : []))
+    if (Object.keys(e.g || {}).length <= 2) for (const [id, g] of Object.entries(e.g))   // wie am PC: allein gegessen
+      if (e.ts && (!zuletzt[id] || e.ts.slice(0, 16) > zuletzt[id].ts)) zuletzt[id] = { ts: e.ts.slice(0, 16), g };
+  const liste = Object.entries(zuletzt).map(([id, z]) => ({ p: produkte.find(x => x.id === id), ...z }))
+    .filter(x => x.p).sort((a, b) => b.ts.localeCompare(a.ts));
+  if (!liste.length) return "";
+  const offen = $("#se-liste").dataset.alle === "1", n = offen ? 30 : CHRONIK_N;
+  return `<p class="se-chronik">Zuletzt gegessen</p>` + liste.slice(0, n).map(({ p, ts, g }) => `<button class="se-p" data-id="${esc(p.id)}">
+      <span>${esc(kurz(p))}${marke(p) ? ` <small>${esc(marke(p))}</small>` : ""}</span>
+      <small>${seZeit(ts)} · ${zahl(Math.round(g))} ${p.ml ? "ml" : "g"}</small></button>`).join("")
+    + (liste.length > n ? `<button class="chip se-mehr" type="button">Mehr anzeigen</button>` : "");
 }
 const seWerte = (p, g) => {
   const f = g / 100, r = v => Math.round((v || 0) * f * 10) / 10;
@@ -63,6 +89,7 @@ function seWaehle(id){
 }
 $("#se-suche").addEventListener("input", seListe);
 $("#se-liste").addEventListener("click", ev => {
+  if (ev.target.closest(".se-mehr")){ $("#se-liste").dataset.alle = "1"; seListe(); return; }
   const b = ev.target.closest(".se-p"); if (!b) return;
   if (kachelOffen !== "p:" + b.dataset.id) zeigeBox("p:" + b.dataset.id);
   seWaehle(b.dataset.id);

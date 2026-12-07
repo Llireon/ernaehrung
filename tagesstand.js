@@ -69,7 +69,7 @@ function tsMerke(p){
   const grenze = isoAus(new Date(Date.now() - 2 * 864e5)).slice(0, 10);
   const liste = ls.get(TSE, []).filter(e => e.tag >= grenze);
   liste.push({ id: p.id, tag: (p.esstag || p.ts).slice(0, 10), ts: p.ts, ...w });
-  ls.set(TSE, liste); tsRender();
+  ls.set(TSE, liste); tsRender(); seListe();   // v78: Chronik zeigt Eigenes sofort
 }
 
 async function holeTag(){
@@ -156,4 +156,4 @@ $("#ts-card").addEventListener("click", async ev => {
 });
 
 document.addEventListener("visibilitychange", () => { if (!document.hidden){ tsRender(); holeTag(); } });
-tsRender(); holeTag();
+tsRender(); holeTag(); seListe();
