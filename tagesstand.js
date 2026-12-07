@@ -24,7 +24,40 @@ function tsWerte(p){
     const kcal = pr && p.menge_g ? pr.kcal * p.menge_g / 100 : p.kh * 4;
     return { kcal, p: 0, kh: p.kh, k: pr && pr.k && p.menge_g ? pr.k * p.menge_g / 100 : 0 };
   }
+  if (p.type === "essen" && p.rezept){       // v73: Porridge/Crepes sofort rechnen wie sync.aufloesen()
+    const w = tsRezept(p); if (w) return w;
+  }
   if ((p.type === "essen" && !p.supplement) || p.type === "kochen") return { wartet: true };
+  return null;
+}
+
+// Rezeptdaten kommen mit der Produktliste (feedback/produkte.json -> rezepte, scripts/produkte_push.py).
+// Fehlt etwas, bleibt der Eintrag "wartet auf Claude" wie vor v73.
+function tsRezept(p){
+  const rz = (ls.get(PRK, null) || {}).rezepte; if (!rz) return null;
+  if (p.rezept === "porridge" && rz.porridge && p.haferflocken_g > 0){
+    const r = rz.porridge, f = p.haferflocken_g / 100;
+    const posten = [["haferflocken", p.haferflocken_g],
+      [p.milch || r.standardmilch, p.milch_g != null ? p.milch_g : r.milch_pro_100g * f],
+      ["ahornsirup", p.ahornsirup_g != null ? p.ahornsirup_g : r.ahornsirup_pro_100g * f]];
+    if (p.leinsamen_g) posten.push(["leinsamen_geschrotet", p.leinsamen_g]);
+    const w = { kcal: 0, p: 0, kh: 0, k: 0, g: {} };
+    for (const [id, m] of posten){
+      const pr = tsProdukt(id); if (!pr) return null;
+      w.kcal += pr.kcal * m / 100; w.p += (pr.p || 0) * m / 100; w.kh += (pr.kh || 0) * m / 100;
+      w.k += (pr.k || 0) * m / 100; w.g[id] = (w.g[id] || 0) + m;
+    }
+    return w;
+  }
+  if (p.rezept === "crepes" && rz.crepes){
+    const v = rz.crepes.varianten[p.variante || "gross"]; if (!v) return null;
+    const n = p.ausbeute || v.ausbeute, w = { kcal: 0, p: 0, kh: 0, k: 0 };
+    for (const [b, anzahl] of Object.entries(p.belag || {})){
+      const bl = rz.crepes.belag[b]; if (!anzahl) continue; if (!bl) return null;
+      for (const x of ["kcal", "p", "kh", "k"]) w[x] += (v.teig[x] / n + bl[x]) * anzahl;
+    }
+    return w;
+  }
   return null;
 }
 function tsMerke(p){
