@@ -372,3 +372,7 @@ path.wo-sel{stroke:var(--fg);stroke-width:1.5}
 /* v78 Chronik */
 .se-chronik{font-size:13px;color:var(--dim);margin:12px 0 2px;font-weight:600}
 .se-mehr{margin-top:8px}
+
+/* v79 Cloud-Abgleich */
+.ts-stand{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:12.5px;color:var(--faint)}
+.ts-stand .chip[disabled]{opacity:.5}

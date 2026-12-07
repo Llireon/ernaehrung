@@ -1,5 +1,6 @@
 // Logger -- Live-Tagesstand (v71): offen kcal / Protein / KH oben im Essen-Reiter, dazu Kalium-Hinweis.
-// Ziel und bisher Gegessenes kommen vom PC (feedback/tag.json, scripts/tagesziel.py --push beim Sync);
+// Ziel und bisher Gegessenes kommen aus feedback/tag.json -- seit v79 vom Cloud-Abgleich (feedback/cloud/,
+// GitHub Action) oder vom PC, das neuere zaehlt (holeFeedback in gemeinsam.js);
 // die App addiert ihre eigenen Eintraege von heute, deren id der PC noch nicht gezaehlt hat (tag.json.ids).
 // Eigene Eintraege merkt sich eintragen() ueber tsMerke() -- die Queue wird nach dem Senden geleert.
 "use strict";
@@ -72,21 +73,34 @@ function tsMerke(p){
   ls.set(TSE, liste); tsRender(); seListe();   // v78: Chronik zeigt Eigenes sofort
 }
 
-async function holeTag(){
-  const token = ls.raw(TK); if (!token || !navigator.onLine || Date.now() - tsGeholt < 60000) return;
+async function holeTag(sofort){
+  if (!ls.raw(TK) || !navigator.onLine || (!sofort && Date.now() - tsGeholt < 60000)) return;
   tsGeholt = Date.now();
-  try {
-    const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/feedback/tag.json?t=${Date.now()}`,
-      { headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github.raw+json" }, cache: "no-store" });
-    if (!r.ok) return;
-    tagJson = await r.json(); ls.set(TJK, tagJson); tsRender();
-  } catch(e){}
+  const j = await holeFeedback("tag.json");
+  if (j){ tagJson = j; ls.set(TJK, tagJson); tsRender(); }
 }
+// v79: Knopf -> Workflow anstossen, dann bis zu 2 min alle 15 s nachsehen, ob ein neuerer Stand da ist
+let tsWartet = false;
+async function tsAktualisieren(){
+  if (tsWartet) return;
+  const vorher = (tagJson && tagJson.stand) || "";
+  if (!(await abgleichAnstossen())) return;
+  tsWartet = true; tsRender();
+  for (let i = 0; i < 8; i++){
+    await new Promise(r => setTimeout(r, 15000));
+    await holeTag(true);
+    if (((tagJson && tagJson.stand) || "") > vorher) break;
+  }
+  tsWartet = false; tsRender();
+  if (typeof woHole === "function"){ woGeholt = 0; woHole(); }
+  if (typeof holeProdukte === "function") holeProdukte();
+}
+const tsUhr = iso => { const d = new Date(iso); return isNaN(d) ? "" : `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
 function tsRender(){
   const host = $("#ts-card"); if (!host) return;
   const t = heuteTag(), tj = tagJson;
-  if (!tj){ host.innerHTML = `<p class="sub">Tagesstand kommt nach dem nächsten Sync am PC.</p>`; return; }
+  if (!tj){ host.innerHTML = `<p class="sub">Tagesstand kommt nach dem nächsten Abgleich.</p>${tsStandZeile(null)}`; return; }
   const aktuell = tj.tag === t, gezaehlt = new Set(aktuell ? tj.ids || [] : []);
   const g = aktuell ? { kcal: tj.gegessen.kcal, p: tj.gegessen.protein, kh: tj.gegessen.kh, k: tj.gegessen.k_mg }
                     : { kcal: 0, p: 0, kh: 0, k: 0 };
@@ -105,8 +119,8 @@ function tsRender(){
   const pOffen = g.p >= hi ? "Protein erreicht" : g.p >= lo ? `Protein noch bis ${Math.round(hi - g.p)} g`
                : `Protein noch ${Math.round(lo - g.p)}–${Math.round(hi - g.p)} g`;
   const zeilen = [`${Math.round(g.kcal)} von ${ziel} gegessen · ${pOffen} · ${Math.round(g.kh)} g KH`];
-  if (!aktuell) zeilen.push(`Ruhetag-Ziel – Aktivität und Chat-Einträge kommen beim nächsten Sync dazu.`);
-  else if (!tj.aktivitaet) zeilen.push(`Noch keine Aktivität im Ziel – Fahrt/Training zählt nach dem Sync.`);
+  if (!aktuell) zeilen.push(`Ruhetag-Ziel – Aktivität kommt mit dem nächsten Abgleich dazu.`);
+  else if (!tj.aktivitaet) zeilen.push(`Noch keine Aktivität im Ziel – Fahrt/Training zählt nach dem nächsten Abgleich.`);
   if (wartet) zeilen.push(`+ ${wartet} Eintr${wartet > 1 ? "äge warten" : "ag wartet"} auf Claude (nicht mitgezählt).`);
   // Kalium: abends, wenn die Luecke deutlich ist -> KCl (1 g = 524 mg K, max. ~2 g; SKILL.md Mikros)
   const kz = tj.kalium_ziel_mg || 4400, kl = kz - g.k;
@@ -117,7 +131,14 @@ function tsRender(){
   }
   host.innerHTML = `<div class="ts-kopf"><b class="${offen < 0 ? "ts-drueber" : ""}">${offen < 0 ? "+" + (-offen) : offen}</b>
       <span>kcal ${offen < 0 ? "über dem Ziel" : "offen"}</span></div>
-    ${zeilen.map(z => `<p class="sub">${esc(z)}</p>`).join("")}${kHinweis}${tsVorrat(tj)}`;
+    ${zeilen.map(z => `<p class="sub">${esc(z)}</p>`).join("")}${kHinweis}${tsVorrat(tj)}${tsStandZeile(tj)}`;
+}
+function tsStandZeile(tj){
+  const w = (tj && tj.warnungen) || [];
+  const stand = tj && tj.stand ? `Stand ${tsUhr(tj.stand)}${tj.quelle === "cloud" ? "" : " (PC)"}` : "";
+  return `${w.map(x => `<p class="ts-k">${esc(x)}</p>`).join("")}
+    <div class="ts-stand"><span>${tsWartet ? "Abgleich läuft …" : stand}</span>
+    <button class="chip" id="ts-akt" type="button"${tsWartet ? " disabled" : ""}>aktualisieren</button></div>`;
 }
 
 // ---------- Proteinpulver-Vorrat (v72): Rest/Rate vom PC (scripts/vorrat.py), eigener Verbrauch live abgezogen ----------
@@ -149,6 +170,7 @@ function tsVorrat(tj){
   return zeilen.join("");
 }
 $("#ts-card").addEventListener("click", async ev => {
+  if (ev.target.closest("#ts-akt")){ tsAktualisieren(); return; }
   const b = ev.target.closest("[data-pack]"); if (!b) return;
   const g = parseInt(prompt("Neue Packung angebrochen – Inhalt in g:", b.dataset.inhalt), 10);
   if (!(g > 0)) return;

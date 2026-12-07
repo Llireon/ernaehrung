@@ -1,7 +1,7 @@
 // Logger -- Konstanten, Speicher, Hilfen, Walze, Fotos, Sprachnachricht, Zeitpunkt, Warteschlange. Klassisches Skript: oberste const/function sind
 // fuer die spaeter geladenen Dateien sichtbar. Reihenfolge steht in index.html.
 "use strict";
-const VERSION = 78;
+const VERSION = 79;
 const MILCH_NAME = { hafermilch_edeka_fermentiert: "Hafermilch (Edeka ferm.)", hafermilch: "Hafer Natur (Edeka)",
                      hafermilch_rewe_natur: "Hafer Natur (REWE)", hafermilch_dm_natur: "Hafer Natur (dm)", milch_fettarm: "Kuhmilch 1,5 %" };
 const OWNER = "Llireon", REPO = "ernaehrung-data", VL_REPO = "vorlesung-audio";
@@ -384,6 +384,33 @@ async function pushOne(e){
                 : r.status === 401 ? " (Token ungültig)" : "";
   throw { retryable: r.status >= 500 || r.status === 429, reason: `HTTP ${r.status}${hinweis}${detail}` };
 }
+// ---------- Cloud-Abgleich (v79) ----------
+// feedback/<name> schreibt der PC (Sync), feedback/cloud/<name> die GitHub Action (scripts/cloud_abgleich.py,
+// bei jedem Eintrag + Knopf). Die App nimmt die neuere Fassung nach "stand"; fehlt eine, die andere.
+async function holeFeedback(name){
+  const token = ls.raw(TK); if (!token || !navigator.onLine) return null;
+  const h = { "Authorization": "Bearer " + token, "Accept": "application/vnd.github.raw+json" };
+  const hol = p => fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${p}?t=${Date.now()}`,
+      { headers: h, cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [pc, cloud] = await Promise.all([hol("feedback/" + name), hol("feedback/cloud/" + name)]);
+  if (!pc || !cloud) return cloud || pc;
+  return (cloud.stand || "") >= (pc.stand || "") ? cloud : pc;
+}
+// Knopf "aktualisieren": trigger/knopf.json neu schreiben -> Push startet den Workflow "abgleich".
+async function abgleichAnstossen(){
+  const token = ls.raw(TK); if (!token || !navigator.onLine){ toast("Offline – später nochmal"); return false; }
+  const url = `https://api.github.com/repos/${OWNER}/${REPO}/contents/trigger/knopf.json`;
+  const h = { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json" };
+  try {
+    const alt = await fetch(url + `?t=${Date.now()}`, { headers: h, cache: "no-store" });
+    const sha = alt.ok ? (await alt.json()).sha : undefined;
+    const r = await fetch(url, { method: "PUT", headers: { ...h, "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "Knopf: aktualisieren", content: b64(JSON.stringify({ ts: nowIso() })), sha }) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return true;
+  } catch(e){ toast("Abgleich nicht gestartet: " + e.message); return false; }
+}
+
 let flushing = false;
 async function flush(){
   if (flushing || !navigator.onLine || !ls.raw(TK)){ renderSync(); return; }

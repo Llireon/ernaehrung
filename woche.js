@@ -21,10 +21,8 @@ async function woHole(){
   woGeholt = Date.now();
   const h = { "Authorization": "Bearer " + token, "Accept": "application/vnd.github.raw+json" };
   const api = p => `https://api.github.com/repos/${OWNER}/${REPO}/contents/${p}?t=${Date.now()}`;
-  try {
-    const r = await fetch(api("feedback/woche.json"), { headers: h, cache: "no-store" });
-    if (r.ok){ woJson = await r.json(); ls.set(WOK, woJson); }
-  } catch(e){}
+  const wj = await holeFeedback("woche.json");   // v79: PC oder Cloud, das neuere
+  if (wj){ woJson = wj; ls.set(WOK, woJson); }
   // Neue Renpho-CSVs aus dem Kurzbefehl, die der PC noch nicht importiert hat
   try {
     const r = await fetch(api("renpho"), { headers: { ...h, "Accept": "application/vnd.github+json" }, cache: "no-store" });
@@ -101,7 +99,7 @@ function woDaten(){
 }
 
 function woZeile(d){
-  if (!d) return `<button class="wo-zeile" id="wo-auf" type="button"><span>Woche und Gewichtstrend kommen nach dem nächsten Sync am PC.</span></button>`;
+  if (!d) return `<button class="wo-zeile" id="wo-auf" type="button"><span>Woche und Gewichtstrend kommen nach dem nächsten Abgleich.</span></button>`;
   const unter = d.spar >= 0;
   const woche = d.nFertig ? `Woche bis gestern: ${woKcal(d.spar)} kcal ${unter ? "unter" : "über"} dem Ziel` : "Neue Woche";
   const trend = d.fit ? `${d.fit.b * 7 < 0 ? "−" : "+"}${woKg(Math.abs(d.fit.b * 7))} kg/Woche` : "";

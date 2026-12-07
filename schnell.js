@@ -9,13 +9,8 @@ const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ
 
 async function holeProdukte(){
   seListe();
-  const token = ls.raw(TK); if (!token || !navigator.onLine) return;
-  try {
-    const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/feedback/produkte.json?t=${Date.now()}`,
-      { headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github.raw+json" }, cache: "no-store" });
-    if (!r.ok) return;
-    const j = await r.json(); ls.set(PRK, j); produkte = j.produkte || []; seListe(); kachelnRender();
-  } catch(e){}
+  const j = await holeFeedback("produkte.json");   // v79: PC oder Cloud, das neuere
+  if (j){ ls.set(PRK, j); produkte = j.produkte || []; seListe(); kachelnRender(); }
 }
 
 const kurz = p => p.n.replace(/\s*\(.*$/, "").replace(/,\s*St(ue|ü)ck\b.*$/i, "");
@@ -28,7 +23,7 @@ function seTreffer(q){
 }
 function seListe(){
   const host = $("#se-liste"); if (!host) return;
-  if (!produkte.length){ host.innerHTML = `<p class="hint">Produktliste kommt beim nächsten Sync am PC.</p>`; return; }
+  if (!produkte.length){ host.innerHTML = `<p class="hint">Produktliste kommt beim nächsten Abgleich.</p>`; return; }
   const q = $("#se-suche").value.trim();
   if (!q){ host.innerHTML = seChronik(); return; }
   const t = seTreffer(q);
