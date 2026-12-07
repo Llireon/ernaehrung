@@ -14,7 +14,7 @@ async function holeProdukte(){
     const r = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/feedback/produkte.json?t=${Date.now()}`,
       { headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github.raw+json" }, cache: "no-store" });
     if (!r.ok) return;
-    const j = await r.json(); ls.set(PRK, j); produkte = j.produkte || []; seListe();
+    const j = await r.json(); ls.set(PRK, j); produkte = j.produkte || []; seListe(); kachelnRender();
   } catch(e){}
 }
 
@@ -29,12 +29,13 @@ function seTreffer(q){
 function seListe(){
   const host = $("#se-liste"); if (!host) return;
   if (!produkte.length){ host.innerHTML = `<p class="hint">Produktliste kommt beim nächsten Sync am PC.</p>`; return; }
-  const q = $("#se-suche").value.trim(), t = seTreffer(q);
+  const q = $("#se-suche").value.trim();
+  if (!q){ host.innerHTML = ""; return; }
+  const t = seTreffer(q);
   host.innerHTML = t.length ? t.map(p => `<button class="se-p" data-id="${esc(p.id)}">
       <span>${esc(kurz(p))}${marke(p) ? ` <small>${esc(marke(p))}</small>` : ""}</span>
       <small>${Math.round(p.kcal)} kcal · ${komma(p.p)} P</small></button>`).join("")
     : `<p class="hint">Nichts gefunden – dann oben als Text/Foto eintragen.</p>`;
-  if (!q) host.insertAdjacentHTML("afterbegin", `<div class="sub">Deine häufigsten</div>`);
 }
 const seWerte = (p, g) => {
   const f = g / 100, r = v => Math.round((v || 0) * f * 10) / 10;
@@ -61,7 +62,11 @@ function seWaehle(id){
   $("#se-wahl").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 $("#se-suche").addEventListener("input", seListe);
-$("#se-liste").addEventListener("click", ev => { const b = ev.target.closest(".se-p"); if (b) seWaehle(b.dataset.id); });
+$("#se-liste").addEventListener("click", ev => {
+  const b = ev.target.closest(".se-p"); if (!b) return;
+  if (kachelOffen !== "p:" + b.dataset.id) zeigeBox("p:" + b.dataset.id);
+  seWaehle(b.dataset.id);
+});
 $("#se-send").addEventListener("click", async () => {
   if (!seWahl) return;
   const g = wSe.get(); if (!g) return toast("Menge wählen");
@@ -70,6 +75,38 @@ $("#se-send").addEventListener("click", async () => {
                     beschreibung: `${p.n}${p.m ? ` (${p.m})` : ""}, ${komma(g, g % 1 ? 1 : 0)} ${p.ml ? "ml" : "g"}`,
                     posten: [{ produkt: p.id, menge_g: g, naehrwerte: n }], summe: { ...n } });
   wSe.merken(); p.g = g;
-  seWahl = null; $("#se-wahl").hidden = true; $("#se-suche").value = ""; seListe();
+  seWahl = null; $("#se-suche").value = ""; seListe(); zuKachel();
 });
+
+// ---------- Kacheln (v75): Rezepte (essen.js) + feste Saisonkachel + zuletzt oft allein Gegessenes ----------
+// s14 = allein gegessen in den letzten 14 Tagen (produkte_push.py); Altes wie Haribo faellt so von selbst raus.
+const FEST = [{ id: "ritter_sport_adventskalender", ic: "🎄", n: "Advents\u00adkalender", monat: 12 }];
+const EMO = [["banane", "🍌"], ["casein", "🥤"], ["whey", "🥤"], ["huel", "🥤"], ["quark", "🥛"], ["joghurt", "🥛"],
+  ["lebkuchen", "🍪"], ["keks", "🍪"], ["stollen", "🍞"], ["brot", "🍞"], ["toast", "🍞"], ["bonbon", "🍬"],
+  ["edamer", "🧀"], ["kase", "🧀"], ["mozzarella", "🧀"], ["apfel", "🍎"], ["mandarine", "🍊"], ["orange", "🍊"],
+  ["beere", "🫐"], ["schoko", "🍫"], ["nuss", "🥜"], ["brownie", "🍫"], ["teig", "🥐"]];
+const kachelEmo = p => { const h = norm(`${p.n} ${p.id}`); const t = EMO.find(([k]) => h.includes(k)); return t ? t[1] : "🍽️"; };
+const kachelName = p => kurz(p).split(",")[0].replace(/\s+mit\s.*$/i, "").split(/\s+/).slice(0, 2)
+  .map(w => w.length > 12 && w.includes("-") ? w.split("-")[0] : w).join(" ");
+function kachelnRender(){
+  const host = $("#kacheln"); if (!host) return;
+  const monat = new Date().getMonth() + 1;
+  const fest = FEST.filter(f => f.monat === monat).map(f => ({ ...f, p: produkte.find(x => x.id === f.id) })).filter(f => f.p);
+  const frei = Math.max(0, 9 - REZ_KACHELN.length - fest.length);
+  const zuletzt = produkte.filter(p => p.s14 && !fest.some(f => f.id === p.id)).sort((a, b) => b.s14 - a.s14).slice(0, frei);
+  const prod = [...fest.map(f => ({ p: f.p, ic: f.ic, n: f.n })),
+                ...zuletzt.map(p => ({ p, ic: kachelEmo(p), n: kachelName(p) }))];
+  const einheit = p => p.ml ? "ml" : "g";
+  host.innerHTML = REZ_KACHELN.map(r =>
+      `<button class="rez" data-k="${r.key}" aria-pressed="${kachelOffen === r.key}"><span class="ic" aria-hidden="true">${r.ic}</span>${esc(r.n)}<small>${esc(r.sub())}</small></button>`).join("")
+    + prod.map(({ p, ic, n }) =>
+      `<button data-k="p:${esc(p.id)}" aria-pressed="${kachelOffen === "p:" + p.id}"><span class="ic" aria-hidden="true">${ic}</span>${esc(n)}<small>${
+        p.st ? `${zahl(p.st)} ${einheit(p)} je Stück` : p.g ? `zuletzt ${zahl(p.g)} ${einheit(p)}` : ""}</small></button>`).join("");
+}
+$("#kacheln").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const k = zeigeBox(b.dataset.k);
+  if (k && k.startsWith("p:")) seWaehle(k.slice(2));
+});
+kachelnRender();
 holeProdukte();

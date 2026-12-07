@@ -58,6 +58,9 @@ function tsRezept(p){
     }
     return w;
   }
+  const fo = rz.formen && rz.formen[p.rezept];   // v75: Lasagne, Cannelloni als Anteil der Form
+  if (fo && p.anteil_form > 0)
+    return { kcal: fo.kcal * p.anteil_form, p: fo.p * p.anteil_form, kh: fo.kh * p.anteil_form, k: fo.k * p.anteil_form };
   return null;
 }
 function tsMerke(p){

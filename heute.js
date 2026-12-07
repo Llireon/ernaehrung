@@ -94,6 +94,14 @@ function beschreibe(p){
     const nm = { kaese: "Käse", nutella: "Nutella", marmelade: "Marmelade", kombi: "Kombi" };
     z.push(Object.entries(b).filter(([, v]) => v).map(([k, v]) => `${v}× ${nm[k]}`).join(", "));
     z.push(p.ausbeute ? `Ausbeute ${p.ausbeute} gebacken` : "Ausbeute geschätzt");
+  } else if (t === "essen" && p.anteil_form){            // v75: Lasagne, Cannelloni
+    titel = p.rezept ? p.rezept[0].toUpperCase() + p.rezept.slice(1) : "Blech";
+    z.push(`${zahl(p.stuecke)} von ${p.teile} Stücken der Form`);
+  } else if (t === "essen" && p.mensa){                   // v75: Mensa mit Speiseplan
+    titel = "Mensa";
+    (p.mensa.gerichte || []).forEach(g => z.push(`${g.name} (${g.mensa === "veggie" ? "Veggie 2.0" : "Hardenbergstr."})`));
+    const notiz = (p.beschreibung || "").split(" – ")[1]; if (notiz) z.push(notiz);
+    const nf = (p.fotos || []).length; if (nf) z.push(`${nf} Foto${nf > 1 ? "s" : ""} · Claude schätzt`);
   } else if (t === "essen" && p.supplement){
     titel = p.supplement === "kreatin" ? "Kreatin" : p.supplement === "vitamin_d3_2000ie" ? "Vitamin D3" : p.supplement;
     z.push(p.supplement === "kreatin" ? "1 Messlöffel (~5 g)" : p.supplement === "vitamin_d3_2000ie" ? "1 Tablette, 2000 IE" : (p.beschreibung || ""));

@@ -8,11 +8,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Logger</title>
-<link rel="stylesheet" href="style.css?v=74">
+<link rel="stylesheet" href="style.css?v=75">
 </head>
 <body>
 <header>
-  <span class="brand">Logger<small>v74</small></span>
+  <span class="brand">Logger<small>v75</small></span>
   <span id="sync"><span class="dot"></span><span id="syncTxt">—</span></span>
   <button class="icon-btn" id="zahnrad" aria-label="Einstellungen">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -35,47 +35,11 @@
 <!-- ======================= ESSEN ======================= -->
 <section class="tab on" id="s-essen" style="--tc:var(--c-essen)">
   <div class="card ts-card" id="ts-card" aria-live="polite"></div>
-  <div class="card" id="se-card">
-    <h3>Schnell eintragen</h3>
-    <input id="se-suche" type="search" autocomplete="off" aria-label="Produkt suchen" placeholder="Produkt suchen, z. B. Banane, Kasein …" style="margin-top:10px">
-    <div id="se-liste" class="se-liste"></div>
-    <div id="se-wahl" hidden>
-      <h2 id="se-name"></h2>
-      <div class="wz-lab"><span>Menge</span></div>
-      <div id="se-g"></div>
-      <div class="quick" id="se-st"></div>
-      <p class="ausgabe" id="se-out">—</p>
-      <button class="go" id="se-send">Eintragen</button>
-    </div>
-  </div>
-
-  <div class="card">
+  <div class="card" id="essen-karte">
     <h3>Was hast du gegessen?</h3>
-    <p class="sub">Fotos, Text und Sprachnachricht landen zusammen in <strong>einem</strong> Eintrag.
-      Etikett oder Teller ist egal, das sehe ich beim Auswerten.</p>
-    <textarea id="f-text" aria-label="Was hast du gegessen" style="margin-top:12px"
-      placeholder="z. B. Mensa: Reis, Kichererbsencurry – eine Kelle Reis. Oder: Etikett vom neuen Müsli, 60 g abgewogen"></textarea>
-    <div id="f-fotos"></div>
-    <div id="f-rec" class="rec"></div>
-    <h2>Vertrauen</h2>
-    <div class="seg" id="f-vert">
-      <button data-v="exakt">exakt<br><small style="font-weight:500;opacity:.7">gewogen</small></button>
-      <button data-v="gut" aria-pressed="true">gut<br><small style="font-weight:500;opacity:.7">Etikett/Foto</small></button>
-      <button data-v="grob">grob<br><small style="font-weight:500;opacity:.7">geschätzt</small></button>
-    </div>
-    <button class="go" id="f-send">Eintragen</button>
-    <p class="hint">Lieber grob schätzen als weglassen – fehlende Einträge verschieben die Bilanz
-      systematisch, grobe nur zufällig.</p>
-  </div>
+    <div class="kach" id="kacheln"></div>
 
-  <div class="card">
-    <h2>Schnell</h2>
-    <div class="grid g2">
-      <button class="k" id="r-porridge" aria-pressed="false">Porridge<small>Haferflocken</small></button>
-      <button class="k" id="r-crepes" aria-pressed="false">Crepes<small>Belag</small></button>
-    </div>
-
-    <div id="porridge-box" hidden>
+    <div id="porridge-box" class="box" hidden>
       <div class="wz-lab"><span>Haferflocken</span></div>
       <div id="p-gramm"></div>
       <div class="wz-lab"><span>Ahornsirup</span><span class="d">ganz oben = aus dem Rezept</span></div>
@@ -95,8 +59,8 @@
       <button class="go" id="p-send">Porridge eintragen</button>
     </div>
 
-    <div id="crepes-box" hidden>
-      <h2>Belag · tippen zählt hoch, lang tippen setzt zurück</h2>
+    <div id="crepes-box" class="box" hidden>
+      <div class="wz-lab"><span>Belag</span><span class="d">tippen zählt, lang tippen setzt zurück</span></div>
       <div class="grid g4">
         <button class="k ct" data-belag="kaese"><span class="n">0</span><small>Käse</small></button>
         <button class="k ct" data-belag="nutella"><span class="n">0</span><small>Nutella</small></button>
@@ -108,7 +72,54 @@
       <button class="go" id="c-send">Crepes eintragen</button>
     </div>
 
+    <div id="form-box" class="box" hidden>
+      <div class="wz-lab"><span>Stücke</span><span class="d">ganze Form = 12 Stücke</span></div>
+      <div id="fo-stk"></div>
+      <p class="ausgabe" id="fo-out">—</p>
+      <button class="go" id="fo-send">Eintragen</button>
+    </div>
+
+    <div id="mensa-box" class="box" hidden>
+      <div class="seg" id="m-mensa">
+        <button data-m="2019">Hardenbergstraße</button>
+        <button data-m="2021">Veggie 2.0</button>
+      </div>
+      <div id="m-liste" class="m-liste"></div>
+      <p class="ausgabe" id="m-wahl"></p>
+      <div id="m-fotos"></div>
+      <textarea id="m-text" aria-label="Notiz zum Mensa-Essen" style="margin-top:10px"
+        placeholder="Notiz, z. B. doppelt Reis, halbe Kelle Soße"></textarea>
+      <button class="go" id="m-send">Mensa eintragen</button>
+      <p class="hint">Die Kalorien schätzt Claude beim nächsten Sync aus Gericht und Foto.</p>
+    </div>
+
+    <div id="se-wahl" class="box" hidden>
+      <h2 id="se-name"></h2>
+      <div class="wz-lab"><span>Menge</span></div>
+      <div id="se-g"></div>
+      <div class="quick" id="se-st"></div>
+      <p class="ausgabe" id="se-out">—</p>
+      <button class="go" id="se-send">Eintragen</button>
+    </div>
+
+    <input id="se-suche" type="search" autocomplete="off" aria-label="Anderes Produkt suchen" placeholder="Anderes Produkt suchen" style="margin-top:14px">
+    <div id="se-liste" class="se-liste"></div>
   </div>
+
+  <details class="card frei" id="frei">
+    <summary><span class="ic" aria-hidden="true">📷</span><span>Nicht in der Liste?<small>Foto, Text oder Sprachnachricht – Claude rechnet</small></span></summary>
+    <textarea id="f-text" aria-label="Was hast du gegessen" style="margin-top:14px"
+      placeholder="z. B. Etikett vom neuen Müsli, 60 g abgewogen"></textarea>
+    <div id="f-fotos"></div>
+    <div id="f-rec" class="rec"></div>
+    <h2>Vertrauen</h2>
+    <div class="seg" id="f-vert">
+      <button data-v="exakt">exakt<br><small style="font-weight:500;opacity:.7">gewogen</small></button>
+      <button data-v="gut" aria-pressed="true">gut<br><small style="font-weight:500;opacity:.7">Etikett/Foto</small></button>
+      <button data-v="grob">grob<br><small style="font-weight:500;opacity:.7">geschätzt</small></button>
+    </div>
+    <button class="go" id="f-send">Eintragen</button>
+  </details>
 </section>
 
 <!-- ======================= TRINKEN ======================= -->
@@ -406,14 +417,15 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="gemeinsam.js?v=74"></script>
-<script src="heute.js?v=74"></script>
-<script src="essen.js?v=74"></script>
-<script src="schnell.js?v=74"></script>
-<script src="tagesstand.js?v=74"></script>
-<script src="rad.js?v=74"></script>
-<script src="training.js?v=74"></script>
-<script src="uni.js?v=74"></script>
-<script src="start.js?v=74"></script>
+<script src="gemeinsam.js?v=75"></script>
+<script src="heute.js?v=75"></script>
+<script src="essen.js?v=75"></script>
+<script src="schnell.js?v=75"></script>
+<script src="mensa.js?v=75"></script>
+<script src="tagesstand.js?v=75"></script>
+<script src="rad.js?v=75"></script>
+<script src="training.js?v=75"></script>
+<script src="uni.js?v=75"></script>
+<script src="start.js?v=75"></script>
 </body>
 </html>

@@ -14,13 +14,41 @@ $("#f-send").addEventListener("click", async () => {
   $("#f-text").value = ""; fFotos.reset(); fRec.reset();
 });
 
-// Schnellrezepte
-const boxen = { porridge: "#porridge-box", crepes: "#crepes-box" };
-Object.entries(boxen).forEach(([k, sel]) => $("#r-" + k).addEventListener("click", () => {
-  const war = !$(sel).hidden;
-  Object.entries(boxen).forEach(([k2, s2]) => { $(s2).hidden = true; $("#r-" + k2).setAttribute("aria-pressed", "false"); });
-  if (!war){ $(sel).hidden = false; $("#r-" + k).setAttribute("aria-pressed", "true"); }
-}));
+// ---------- Kacheln (v75) ----------
+// Oben im Reiter: Rezepte + Mensa fest, dahinter zuletzt oft Gegessenes (kachelnRender in schnell.js).
+// Ein Tipp oeffnet die passende Box darunter, ein zweiter Tipp schliesst sie wieder.
+const REZ_KACHELN = [
+  { key: "porridge", n: "Porridge", ic: "🥣", box: "#porridge-box",
+    sub: () => last["porridge.g"] ? `zuletzt ${last["porridge.g"]} g` : "Haferflocken" },
+  { key: "mensa", n: "Mensa", ic: "🍛", box: "#mensa-box", sub: () => "Speiseplan heute" },
+  { key: "crepes", n: "Crepes", ic: "🥞", box: "#crepes-box", sub: () => "Belag zählen" },
+  { key: "lasagne", n: "Lasagne", ic: "🫕", box: "#form-box", form: true, sub: () => "Stücke der Form" },
+  { key: "cannelloni", n: "Cannelloni", ic: "🍝", box: "#form-box", form: true, sub: () => "Stücke der Form" }
+];
+const BOXEN = ["#porridge-box", "#crepes-box", "#form-box", "#mensa-box", "#se-wahl"];
+let kachelOffen = null;
+// key: Rezept-key, "p:<produkt-id>" oder null (alles zu). Gleiche Kachel nochmal = zu.
+function zeigeBox(key){
+  kachelOffen = key === kachelOffen ? null : key;
+  BOXEN.forEach(b => $(b).hidden = true);
+  $$("#kacheln > button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === kachelOffen)));
+  if (!kachelOffen) return null;
+  const r = REZ_KACHELN.find(x => x.key === kachelOffen);
+  if (r){
+    $(r.box).hidden = false;
+    if (r.form) formWaehle(r);
+    if (r.key === "mensa" && typeof mensaOeffnen === "function") mensaOeffnen();
+  }
+  // Box liegt unter drei Kachelreihen: die angetippte Kachel nach oben holen, Box direkt darunter sichtbar
+  const box = r ? $(r.box) : $("#se-wahl");
+  setTimeout(() => window.scrollTo({ top: box.getBoundingClientRect().top + window.scrollY - 150, behavior: "smooth" }), 40);
+  return kachelOffen;
+}
+function zuKachel(){
+  kachelOffen = null; BOXEN.forEach(b => $(b).hidden = true);
+  if (typeof kachelnRender === "function") kachelnRender();
+}
+
 const wPorr = walze($("#p-gramm"), { min: 20, max: 250, step: 1, einheit: "g", key: "porridge.g", start: 100 });
 const wSirup = walze($("#p-sirup"), { min: 0, max: 60, step: 1, einheit: "g", leer: "Rezept", start: null });
 // Seit v52 (Leone 13.10.): Milchsorte, Milchmenge und Leinsamen direkt am Porridge,
@@ -37,7 +65,7 @@ $("#p-send").addEventListener("click", () => {
   if (milchG !== null) e.milch_g = milchG;
   if (lein) e.leinsamen_g = lein;
   wPorr.merken(); wLein.merken(); merken("porridge.milch", milch); eintragen(e);
-  wSirup.set(null); wMilch.set(null); $("#r-porridge").click();
+  wSirup.set(null); wMilch.set(null); zuKachel();
 });
 const belag = { kaese: 0, nutella: 0, marmelade: 0, kombi: 0 };
 $$(".ct").forEach(b => {
@@ -57,6 +85,32 @@ $("#c-send").addEventListener("click", () => {
               belag: { ...belag }, vertrauen: anzahl ? "gut" : "grob" });
   Object.keys(belag).forEach(k => belag[k] = 0);
   $$(".ct").forEach(b => { b.querySelector(".n").textContent = "0"; b.setAttribute("aria-pressed", "false"); });
-  wCrepes.set(null); $("#r-crepes").click();
+  wCrepes.set(null); zuKachel();
 });
+
+// ---------- Blechrezepte (v75): Lasagne, Cannelloni als Stuecke einer Form in 12 ----------
+// Naehrwerte der ganzen Form kommen mit der Produktliste (rezepte.formen, produkte_push.py);
+// sync.aufloesen() rechnet am PC aus anteil_form die Posten.
+let formRezept = null;
+const wForm = walze($("#fo-stk"), { min: 0.5, max: 12, step: 0.5, key: "form.stk", start: 1.5, onChange: () => formAusgabe() });
+function formDaten(){
+  const rz = (ls.get("ernaehrung.produkte.v1", null) || {}).rezepte;
+  return rz && rz.formen && formRezept && rz.formen[formRezept.key];
+}
+function formAusgabe(){
+  if (!formRezept) return;
+  const stk = wForm.get(), fo = formDaten(), teile = (fo && fo.teile) || 12, a = stk / teile;
+  $("#fo-out").innerHTML = `${komma(a * 100, 1).replace(",0", "")} % der Form`
+    + (fo ? ` · <b>${Math.round(fo.kcal * a)} kcal</b> · ${komma(fo.p * a)} g Protein` : "");
+}
+function formWaehle(r){ formRezept = r; $("#fo-send").textContent = `${r.n} eintragen`; formAusgabe(); }
+$("#fo-send").addEventListener("click", () => {
+  if (!formRezept) return;
+  const stk = wForm.get(), fo = formDaten(), teile = (fo && fo.teile) || 12;
+  eintragen({ type: "essen", rezept: formRezept.key, anteil_form: Math.round(stk / teile * 10000) / 10000,
+              stuecke: stk, teile, vertrauen: "gut",
+              beschreibung: `${formRezept.n}, ${komma(stk, stk % 1 ? 1 : 0)} von ${teile} Stücken der Form` });
+  wForm.merken(); zuKachel();
+});
+
 // Supps und Kochen seit v74 raus (Leone 07.12.: kommen spaeter neu). Code: git show 2a3678f:essen.js

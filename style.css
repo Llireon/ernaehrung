@@ -22,7 +22,7 @@
 html,body{margin:0;background:var(--bg);color:var(--fg);
   font:16px/1.45 -apple-system,system-ui,"SF Pro Text","Segoe UI",Roboto,sans-serif;
   -webkit-font-smoothing:antialiased}
-body{padding:0 16px calc(92px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto}
+body{padding:0 16px calc(104px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto}
 button{font:inherit;color:inherit;cursor:pointer}
 button:active{transform:scale(.97)}
 /* kein Doppeltipp-Zoom -- sonst zoomt iOS beim schnellen Hochzaehlen der Crepes */
@@ -65,14 +65,14 @@ header{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:6;
 
 /* ---------- Tabs unten ---------- */
 nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;
-  display:grid;grid-template-columns:repeat(7,1fr);
+  display:grid;grid-template-columns:repeat(4,1fr);
   padding:6px max(6px,calc((100vw - 620px)/2)) calc(6px + env(safe-area-inset-bottom));
   background:color-mix(in srgb,var(--bg) 82%,transparent);
   -webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);
   border-top:1px solid var(--line)}
-nav#tabs button{background:none;border:0;padding:6px 0 4px;display:flex;flex-direction:column;
-  align-items:center;gap:3px;font-size:10.5px;font-weight:650;color:var(--faint);letter-spacing:.01em}
-nav#tabs svg{width:25px;height:25px}
+nav#tabs button{background:none;border:0;padding:8px 0 6px;display:flex;flex-direction:column;
+  align-items:center;gap:4px;font-size:12.5px;font-weight:650;color:var(--faint);letter-spacing:.01em}
+nav#tabs svg{width:29px;height:29px}
 nav#tabs button[aria-pressed=true]{color:var(--tc)}
 
 /* ---------- Karten, Gruppen ---------- */
@@ -300,3 +300,39 @@ body.training nav#tabs, body.training #zeitbar, body.training #heute{display:non
 .ts-v{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:.92rem}
 .ts-v .chip{flex:none}
 .ts-v.ts-warn span{color:var(--c-training);font-weight:600}
+
+/* Kacheln im Essen-Reiter (v75) */
+.kach{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.kach button{border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:12px 6px 10px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:94px;
+  font-size:14px;font-weight:650;line-height:1.2;text-align:center;color:var(--fg);hyphens:manual;overflow-wrap:break-word}
+.kach button .ic{font-size:27px;line-height:1;margin-bottom:2px}
+.kach button small{font-size:11.5px;font-weight:500;color:var(--dim)}
+.kach button.rez{background:color-mix(in srgb,var(--c-essen) 11%,var(--panel2));
+  border-color:color-mix(in srgb,var(--c-essen) 30%,var(--line))}
+.kach button[aria-pressed=true]{border-color:var(--c-essen);color:var(--c-essen);
+  background:color-mix(in srgb,var(--c-essen) 20%,var(--panel2));box-shadow:0 0 0 1px var(--c-essen)}
+.kach button[aria-pressed=true] small{color:inherit}
+.box{margin-top:6px}
+
+/* Freitext/Foto eingeklappt (v75) */
+details.frei > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;font-weight:650;font-size:16px}
+details.frei > summary::-webkit-details-marker{display:none}
+details.frei > summary .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;font-size:19px;
+  background:color-mix(in srgb,var(--c-essen) 14%,var(--panel2))}
+details.frei > summary small{display:block;font-weight:500;color:var(--dim);font-size:13px}
+details.frei > summary::after{content:"";margin-left:auto;width:9px;height:9px;flex:none;border-right:2px solid var(--faint);
+  border-bottom:2px solid var(--faint);transform:translateY(-3px) rotate(45deg)}
+details.frei[open] > summary::after{transform:translateY(2px) rotate(-135deg)}
+
+/* Mensa (v75) */
+#m-mensa{margin-top:4px}
+.m-liste{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.m-kat{font-size:13px;font-weight:650;color:var(--dim);margin:10px 0 0}
+.m-g{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:10px 12px;
+  border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;font-size:15px}
+.m-g small{color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+.m-g .m-beide{font-size:11px;font-weight:650;color:var(--c-essen);
+  background:color-mix(in srgb,var(--c-essen) 14%,transparent);padding:1px 6px;border-radius:999px;margin-left:4px}
+.m-g[aria-pressed=true]{border-color:var(--c-essen);background:color-mix(in srgb,var(--c-essen) 16%,var(--panel2))}
+#m-wahl:empty{display:none}
