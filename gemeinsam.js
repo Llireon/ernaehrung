@@ -1,7 +1,7 @@
 // Logger -- Konstanten, Speicher, Hilfen, Walze, Fotos, Sprachnachricht, Zeitpunkt, Warteschlange. Klassisches Skript: oberste const/function sind
 // fuer die spaeter geladenen Dateien sichtbar. Reihenfolge steht in index.html.
 "use strict";
-const VERSION = 75;
+const VERSION = 76;
 const MILCH_NAME = { hafermilch_edeka_fermentiert: "Hafermilch (Edeka ferm.)", hafermilch: "Hafer Natur (Edeka)",
                      hafermilch_rewe_natur: "Hafer Natur (REWE)", hafermilch_dm_natur: "Hafer Natur (dm)", milch_fettarm: "Kuhmilch 1,5 %" };
 const OWNER = "Llireon", REPO = "ernaehrung-data", VL_REPO = "vorlesung-audio";

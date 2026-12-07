@@ -26,6 +26,12 @@ $("#tok-save").addEventListener("click", () => {
   if (!v) return toast("Token fehlt");
   ls.setRaw(TK, v); $("#tok").value = ""; toast("Token gespeichert"); flush();
 });
+// v76: Token fuer den iOS-Kurzbefehl "An Logger" (Renpho-CSV -> Daten-Repo) aus der App holen
+$("#tok-copy").addEventListener("click", async () => {
+  const t = ls.raw(TK); if (!t) return toast("kein Token gespeichert");
+  try { await navigator.clipboard.writeText(t); toast("Token kopiert"); }
+  catch(e){ const i = $("#tok"); i.type = "text"; i.value = t; i.select(); toast("markiert – jetzt kopieren"); }
+});
 $("#flush").addEventListener("click", flush);
 window.addEventListener("online", flush);
 setInterval(flush, 60000);
