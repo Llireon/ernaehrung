@@ -52,3 +52,28 @@ zeigeTab(TITEL[startTab] ? startTab : "essen");
 esAnsicht(ls.raw(ESK) === "gewicht" ? "gewicht" : "essen");
 trRender(true); if (tr) wachHalten();
 aufraeumen().then(() => { render(); flush(); });
+
+// ---------- Update-Pruefung (v86, Leone 08.12.): die Home-Bildschirm-App hat einen eigenen Cache und wird von iOS
+// oft nur aus dem Hintergrund geholt, nicht neu geladen. Beim Start und bei jeder Rueckkehr index.html ohne Cache
+// lesen; ist die Version neuer, neu laden -- aber nie mitten in einem Blatt, einer Eingabe oder einem Training.
+let updZuletzt = 0;
+async function updatePruefen(){
+  if (Date.now() - updZuletzt < 60000) return;
+  updZuletzt = Date.now();
+  try {
+    const r = await fetch(`index.html?t=${Date.now()}`, { cache: "no-store" });
+    const m = r.ok && (await r.text()).match(/<small>v(\d+)<\/small>/);
+    const neu = m ? +m[1] : 0;
+    if (!(neu > VERSION)) return;
+    let versucht = null; try { versucht = sessionStorage.getItem("ernaehrung.update"); } catch(e){}
+    if (versucht === String(neu)) return;                       // schon einmal versucht -> keine Schleife
+    const ae = document.activeElement;
+    if (document.body.classList.contains("blatt-offen") || tr || (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName))){
+      toast(`v${neu} ist da – lädt beim nächsten Öffnen`); return;
+    }
+    try { sessionStorage.setItem("ernaehrung.update", String(neu)); } catch(e){}
+    location.replace(location.pathname + `?v=${neu}`);
+  } catch(e){}
+}
+updatePruefen();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) updatePruefen(); });
