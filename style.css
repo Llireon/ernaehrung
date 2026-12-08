@@ -497,6 +497,7 @@ section.tab:not(.on) .fab{display:none}
 .nb-bar i.voll{background:var(--ok)}
 .nb-bar i.knapp{background:var(--warn)}
 .nb-modus{margin:2px 0 12px}
+.eb-plusrow{gap:8px;flex-wrap:wrap}
 .tb-supp{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;width:100%}
 .tb-supp-n{font-size:13px;color:var(--dim);font-weight:600;margin-right:2px}
 .tb-supp .chip.an{color:var(--ok);opacity:1}

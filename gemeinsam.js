@@ -1,7 +1,7 @@
 // Logger -- Konstanten, Speicher, Hilfen, Walze, Fotos, Sprachnachricht, Zeitpunkt, Warteschlange. Klassisches Skript: oberste const/function sind
 // fuer die spaeter geladenen Dateien sichtbar. Reihenfolge steht in index.html.
 "use strict";
-const VERSION = 81;
+const VERSION = 82;
 const MILCH_NAME = { hafermilch_edeka_fermentiert: "Hafermilch (Edeka ferm.)", hafermilch: "Hafer Natur (Edeka)",
                      hafermilch_rewe_natur: "Hafer Natur (REWE)", hafermilch_dm_natur: "Hafer Natur (dm)", milch_fettarm: "Kuhmilch 1,5 %" };
 const OWNER = "Llireon", REPO = "ernaehrung-data", VL_REPO = "vorlesung-audio";
@@ -161,7 +161,7 @@ function walze(host, o){
                   min: o.min, max: o.max, leer: o.leer }, v => {
       if (v === undefined) return;
       if (v !== null) v = Math.max(o.min, Math.min(o.max, v));
-      einfuegen(v); api.set(v, true);
+      einfuegen(v); api.set(v);   // springen statt sanft scrollen: sonst meldet die Walze Zwischenwerte (348, 349 ...)
     });
   }
   // Beim Sichtbarwerden feuert der Browser ein Scroll-Ereignis mit Position ~0,

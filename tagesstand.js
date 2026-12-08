@@ -93,7 +93,8 @@ function tbKompakt(p, w){
   }
   if (p.posten && p.posten.length){
     e.posten = p.posten.map(q => ({ pr: q.produkt || null, g: q.menge_g, ...nw(q.naehrwerte),
-      ...(q.produkt ? {} : { n: q.name || "Zutat" }), ...(q.zutaten ? { z: q.zutaten.map(z => [z.produkt, z.menge_g]) } : {}) }));
+      ...(q.produkt ? {} : { n: q.name || "Zutat" }), ...(q.zutaten ? { z: q.zutaten.map(z => [z.produkt, z.menge_g]) } : {}),
+      ...(q.anteil_topf > 0 && q.anteil_topf < 1 ? { at: q.anteil_topf } : {}) }));
     const pr = p.posten.length === 1 && tsProdukt(p.posten[0].produkt);
     e.t = p.titel || kurzTitel(pr ? kurz(pr) : (p.beschreibung || "Essen").split(" – ")[0]);
     e.art = p.kopie_von ? "schnell" : p.schnell ? "schnell" : "chat";

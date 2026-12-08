@@ -43,12 +43,16 @@ function ebZeichne(){
   else if (a === "suche") host.innerHTML = ebSucheHtml();
   else if (a === "korr") host.innerHTML = ebKorrHtml();
   else if (a === "zeit") host.innerHTML = ebZeitHtml();
+  else if (a === "topf") host.innerHTML = ebTopfHtml();
+  else if (a === "topfz") host.innerHTML = ebTopfZutatHtml();
   else host.innerHTML = ebHauptHtml();
   if (a === "zutat") ebZutatWalze();
+  if (a === "topf") ebTopfWalze();
+  if (a === "topfz") ebTopfZutatWalze();
   if (a === "korr"){ eb.rec = recorder(host.querySelector("#eb-rec")); }
   if (a === "suche"){ const i = host.querySelector("#eb-such"); i.focus(); ebSucheListe(); }
   const fuss = eb.blatt.querySelector(".eb-fuss");
-  if (fuss) fuss.hidden = !(eb.kopie || ebDirty());
+  if (fuss) fuss.hidden = (a === "haupt" || a === "topf") && !(eb.kopie || ebDirty());   // Zutat-Ansichten: "fertig" immer
 }
 function ebHauptHtml(){
   const ed = eb.ed, o = eb.orig, ts = eb.neuTs || ed.ts;
@@ -71,7 +75,8 @@ function ebHauptHtml(){
     <div class="eb-makro">${ed.wartet ? `<span><b>…</b>kcal</span>` : makroZeile(ed)}</div>
     ${claude}
     <h2>Zutaten</h2><div class="eb-zl">${zut}</div>
-    ${flasche || ed.wartet ? "" : `<button class="chip eb-plus" type="button" data-a="dazu">+ Zutat</button>`}
+    ${flasche || ed.wartet ? "" : `<div class="row eb-plusrow"><button class="chip eb-plus" type="button" data-a="dazu">+ Zutat</button>
+      ${ebTopfAnteil() ? `<button class="chip eb-plus" type="button" data-a="topf">🍲 Ganzer Topf · ${pct(ebTopfAnteil())} %</button>` : ""}</div>`}
     ${eb.kopie ? "" : `<div class="eb-akt">
       <button class="k" type="button" data-a="zeit">🕒<small>Zeit / Tag</small></button>
       <button class="k" type="button" data-a="nochmal"${posten.length && !flasche ? "" : " disabled"}>↻<small>Nochmal essen</small></button>
@@ -101,17 +106,19 @@ function ebZutatHtml(){
 }
 function ebZutatWalze(){
   const q = eb.ed.posten[eb.i];
+  let init = true;     // die Walze meldet beim Aufbau den gerundeten Startwert -- das ist keine Aenderung
   const w = walze(eb.blatt.querySelector("#eb-wz"), { min: 0, max: 3000, step: 1, einheit: ebEinheit(q), start: Math.round(q.g),
     tipNk: 1, onChange: v => {
-      if (v == null || Math.abs(v - q.g) < 1e-9 || !eb || eb.ansicht !== "zutat") return;
+      if (init || v == null || Math.abs(v - q.g) < 1e-9 || !eb || eb.ansicht !== "zutat") return;
       ebNeuG(q, v); eb.geaendert.posten = true; ebSummen();
       const zm = eb.blatt.querySelector("#eb-zm"), zn = eb.blatt.querySelector("#eb-zn");
       if (zm) zm.innerHTML = makroZeile(q);
       if (zn) zn.innerHTML = naehrHtml([q]);
     } });
   if (q.g % 1) w.genau(r1(q.g));   // krumme Mengen (Topfanteil) genau zeigen
+  init = false;
   eb.blatt.querySelectorAll("[data-st]").forEach(b => b.onclick = () => {
-    const p = tsProdukt(q.pr); if (p && p.st) w.set(Math.round(+b.dataset.st * p.st * 10) / 10, true);
+    const p = tsProdukt(q.pr); if (p && p.st) w.set(Math.round(+b.dataset.st * p.st * 10) / 10);
   });
 }
 function ebSucheHtml(){
@@ -138,6 +145,72 @@ function ebKorrHtml(){
     <div id="eb-rec" class="rec"></div>
     <button class="go" type="button" data-a="korr-senden">an Claude schicken</button>`;
 }
+// ---------- Ganzer Topf (Leone 08.12.): Topf-Mengen und Anteil in % aendern, der Teller folgt ----------
+// Posten mit anteil_topf (at) sind Teller = Topf x Anteil; Posten ohne at liegen nur auf dem Teller (z. B. Kaese).
+const pct = a => komma(a * 100, Number.isInteger(+(a * 1000).toFixed(6)) ? 1 : 2);
+const ebTopfPosten = () => (eb.ed.posten || []).map((q, i) => ({ q, i })).filter(x => x.q.at > 0);
+function ebTopfAnteil(){
+  const t = ebTopfPosten(); if (!t.length) return 0;
+  const h = {}; t.forEach(x => { const k = x.q.at.toFixed(4); h[k] = (h[k] || 0) + 1; });
+  return +Object.entries(h).sort((a, b) => b[1] - a[1])[0][0];      // haeufigster Anteil
+}
+const ebTopfG = q => { const t = q.g / q.at, r = Math.round(t); return Math.abs(t - r) < 0.25 ? r : t; };   // Teller auf 0,1 g gerundet
+function ebTopfHtml(){
+  const t = ebTopfPosten(), rest = (eb.ed.posten || []).length - t.length;
+  return `<div class="blatt-kopf"><button class="link" type="button" data-a="zurueck">‹ zurück</button>
+      <b>Ganzer Topf<small>dein Teller = Topf × Anteil</small></b>
+      <button class="icon-btn" type="button" data-blatt-zu aria-label="Schließen">×</button></div>
+    <div class="wz-lab"><span>Dein Anteil</span><span class="d">Zahl antippen = eintippen · Teller ÷ Topf</span></div>
+    <div id="eb-tw"></div>
+    <div class="eb-makro" id="eb-tm">${makroZeile(eb.ed)}</div>
+    <h2>Im Topf</h2><div class="eb-zl">${t.map(({ q, i }) => `<button class="eb-z" type="button" data-tz="${i}">
+      <span>${esc(ebName(q))}</span><span class="eb-z-g">${zahl(r1(ebTopfG(q)))} ${ebEinheit(q)}</span>
+      <span class="eb-z-k">${rnd(q.kcal / q.at)}<small>kcal</small></span></button>`).join("")}</div>
+    <p class="sub">Topf gesamt ${rnd(t.reduce((s, x) => s + x.q.kcal / x.q.at, 0))} kcal${rest ? ` · ${rest} Zutat${rest > 1 ? "en" : ""} nur auf deinem Teller` : ""}.</p>
+    <div class="eb-fuss"><button class="go" type="button" data-a="speichern">Änderung speichern</button></div>`;
+}
+function ebTopfWalze(){
+  const a0 = +(ebTopfAnteil() * 100).toFixed(2);
+  let init = true;
+  const w = walze(eb.blatt.querySelector("#eb-tw"), { min: 0, max: 100, step: 0.5, einheit: "%", start: a0, tipNk: 2,
+    fmt: v => komma(v, Number.isInteger(v * 10) ? 1 : 2),
+    onChange: v => {
+      if (init || v == null || !(v > 0) || !eb || eb.ansicht !== "topf" || Math.abs(v - ebTopfAnteil() * 100) < 1e-6) return;
+      for (const { q } of ebTopfPosten()){ const topf = ebTopfG(q); q.at = v / 100; ebNeuG(q, topf * q.at); }
+      eb.geaendert.posten = true; ebSummen();
+      const tm = eb.blatt.querySelector("#eb-tm"); if (tm) tm.innerHTML = makroZeile(eb.ed);
+      eb.blatt.querySelectorAll("[data-tz]").forEach(b => { const q = eb.ed.posten[+b.dataset.tz];
+        b.querySelector(".eb-z-k").innerHTML = `${rnd(q.kcal / q.at)}<small>kcal</small>`; });
+      const f = eb.blatt.querySelector(".eb-fuss"); if (f) f.hidden = !ebDirty();
+    } });
+  if (Math.abs(a0 * 2 - Math.round(a0 * 2)) > 1e-9) w.genau(a0);
+  init = false;
+  const f = eb.blatt.querySelector(".eb-fuss"); if (f) f.hidden = !ebDirty();
+}
+function ebTopfZutatHtml(){
+  const q = eb.ed.posten[eb.i];
+  return `<div class="blatt-kopf"><button class="link" type="button" data-a="zurueck">‹ zurück</button>
+      <b>${esc(ebName(q))}<small>Menge im ganzen Topf</small></b>
+      <button class="icon-btn" type="button" data-blatt-zu aria-label="Schließen">×</button></div>
+    <div class="wz-lab"><span>Im Topf</span><span class="d">Zahl antippen = eintippen</span></div>
+    <div id="eb-tzw"></div>
+    <p class="sub" id="eb-tzt">davon auf deinem Teller: ${zahl(r1(q.g))} ${ebEinheit(q)} (${pct(q.at)} %)</p>
+    <div class="eb-fuss"><button class="go" type="button" data-a="zurueck">fertig</button></div>`;
+}
+function ebTopfZutatWalze(){
+  const q = eb.ed.posten[eb.i], t0 = r1(ebTopfG(q));
+  let init = true;
+  const w = walze(eb.blatt.querySelector("#eb-tzw"), { min: 0, max: 5000, step: 1, einheit: ebEinheit(q), start: Math.round(t0), tipNk: 1,
+    onChange: v => {
+      if (init || v == null || !eb || eb.ansicht !== "topfz" || Math.abs(v - ebTopfG(q)) < 1e-6) return;
+      ebNeuG(q, v * q.at); eb.geaendert.posten = true; ebSummen();
+      const t = eb.blatt.querySelector("#eb-tzt");
+      if (t) t.textContent = `davon auf deinem Teller: ${zahl(r1(q.g))} ${ebEinheit(q)} (${pct(q.at)} %)`;
+    } });
+  if (t0 % 1) w.genau(t0);
+  init = false;
+}
+
 function ebZeitHtml(){
   const ts = eb.neuTs || eb.ed.ts;
   return `<div class="blatt-kopf"><button class="link" type="button" data-a="zurueck">‹ zurück</button>
@@ -152,13 +225,16 @@ function ebZeitHtml(){
 // ---------- Aktionen ----------
 async function ebKlick(ev){
   if (!eb) return;
+  const tz = ev.target.closest("[data-tz]");
+  if (tz){ eb.ansicht = "topfz"; eb.i = +tz.dataset.tz; return ebZeichne(); }
   const zb = ev.target.closest("[data-z]");
   if (zb){ eb.ansicht = "zutat"; eb.i = +zb.dataset.z; return ebZeichne(); }
   const pb = ev.target.closest("[data-p]");
   if (pb){ return ebProduktGewaehlt(pb.dataset.p); }
   const b = ev.target.closest("[data-a]"); if (!b || b.disabled) return;
   const a = b.dataset.a, ed = eb.ed;
-  if (a === "zurueck"){ eb.ansicht = eb.ansicht === "suche" && eb.suche === "tauschen" ? "zutat" : "haupt"; return ebZeichne(); }
+  if (a === "zurueck"){ eb.ansicht = eb.ansicht === "suche" && eb.suche === "tauschen" ? "zutat" : eb.ansicht === "topfz" ? "topf" : "haupt"; return ebZeichne(); }
+  if (a === "topf"){ eb.ansicht = "topf"; return ebZeichne(); }
   if (a === "dazu"){ eb.ansicht = "suche"; eb.suche = "dazu"; return ebZeichne(); }
   if (a === "tauschen"){ eb.ansicht = "suche"; eb.suche = "tauschen"; return ebZeichne(); }
   if (a === "entfernen"){
@@ -199,7 +275,7 @@ function ebProduktGewaehlt(id){
 const logPosten = q => ({ produkt: q.pr || null, menge_g: r1(q.g),
   naehrwerte: { kcal: r1(q.kcal), kh: r1(q.kh), protein: r1(q.p), fett: r1(q.f) },
   ...(q.pr ? {} : { name: q.n || "Zutat" }), ...(q.z ? { zutaten: q.z.map(([pr, g]) => ({ produkt: pr, menge_g: r1(g) })) } : {}),
-  ...(q.gs ? { geschaetzt: true } : {}) });
+  ...(q.gs ? { geschaetzt: true } : {}), ...(q.at ? { anteil_topf: +q.at.toFixed(4) } : {}) });
 const logSumme = s => ({ kcal: r1(s.kcal), kh: r1(s.kh), protein: r1(s.p), fett: r1(s.f) });
 function aeMerke(a){
   const grenze = isoAus(new Date(Date.now() - 4 * 864e5));
