@@ -106,6 +106,9 @@ function beschreibe(p){
   } else if (t === "essen" && p.supplement){
     titel = p.supplement === "kreatin" ? "Kreatin" : p.supplement === "vitamin_d3_2000ie" ? "Vitamin D3" : p.supplement;
     z.push(p.supplement === "kreatin" ? "1 Messlöffel (~5 g)" : p.supplement === "vitamin_d3_2000ie" ? "1 Tablette, 2000 IE" : (p.beschreibung || ""));
+  } else if (t === "essen" && p.kopie_von){               // v81: Nochmal essen
+    titel = p.titel ? `${p.titel} (nochmal)` : "Nochmal gegessen";
+    z.push(`${(p.posten || []).length} Zutaten · ${Math.round((p.summe || {}).kcal || 0)} kcal`);
   } else if (t === "essen" || t === "label"){
     titel = t === "label" ? "Essen (Etikett)" : "Essen";
     text = p.beschreibung;
@@ -113,7 +116,12 @@ function beschreibe(p){
     z.push([nf ? `${nf} Foto${nf > 1 ? "s" : ""}` : null, p.audio ? "Sprachnachricht" : null,
             `Vertrauen ${p.vertrauen}`, p.kcal_selbst ? `${p.kcal_selbst} kcal (deine)` : null].filter(Boolean).join(" · "));
   } else if (t === "korrektur"){                          // v80: eigene kcal fuer einen geschaetzten Eintrag
-    titel = `kcal korrigiert: ${p.kcal_selbst}`;
+    titel = p.text || p.audio ? "Korrektur an Claude" : p.claude_kcal ? "kcal: Claudes Zahl" : `kcal korrigiert: ${p.kcal_selbst}`;
+    if (p.text) text = p.text;
+  } else if (t === "aenderung"){                          // v81: Eintrag im Tagebuch geaendert
+    titel = p.geloescht ? "Eintrag gelöscht" : "Eintrag geändert";
+    if (p.posten) z.push(`${p.posten.length} Zutaten · ${Math.round((p.summe || {}).kcal || 0)} kcal`);
+    if (p.ts_neu) z.push(`neue Zeit: ${p.ts_neu.slice(8, 10)}.${p.ts_neu.slice(5, 7)}. ${p.ts_neu.slice(11, 16)}`);
   } else if (t === "trinken"){
     const nm = { wasser: "Wasser", kaffee: "Kaffee", tee: "Tee", sport: "Sportgetränk" };
     titel = `${p.ml} ml ${nm[p.was] || p.was}`;
@@ -235,5 +243,6 @@ function renderSync(){
   $("#syncTxt").textContent = !ls.raw(TK) ? "kein Token" : pend ? `${pend} offen` : gesendet ? "synchron" : "bereit";
   $("#sync .dot").className = "dot " + (err ? "err" : pend ? "pend" : gesendet ? "ok" : "");
   $("#q-info").textContent = `${queue.length} Einträge auf dem Gerät, ${pend} offen, ${err} fehlerhaft`;
+  if ($("#q-info2")) $("#q-info2").textContent = $("#q-info").textContent;
 }
 

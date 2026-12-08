@@ -36,12 +36,18 @@ button:disabled{opacity:.45}
 [hidden]{display:none!important}
 
 /* ---------- Kopf ---------- */
-header{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:6;
-  padding:calc(10px + env(safe-area-inset-top)) 0 10px;background:var(--bg)}
+/* v81: feste, deckende Kopfzeile ueber die volle Breite -- mit ihr (und ohne black-translucent) blendet iOS 26 keine
+   Unschaerfe mehr ueber Statusleiste und Kopf (github.com/rexdotsh/ios-pwa-top-blur) */
+header{display:flex;align-items:center;gap:10px;position:fixed;top:0;left:0;right:0;z-index:20;box-sizing:border-box;
+  min-height:calc(54px + env(safe-area-inset-top));
+  padding:calc(10px + env(safe-area-inset-top)) max(16px,calc((100vw - 620px)/2 + 16px)) 10px;
+  background:var(--bg);border-bottom:1px solid var(--line)}
+body{padding-top:calc(64px + env(safe-area-inset-top))}
+body.blatt-offen{overflow:hidden}
 .brand{font-size:15px;font-weight:700;letter-spacing:-.01em;color:var(--dim)}
 .brand small{font-size:11px;font-weight:500;color:var(--faint);margin-left:3px}
-#sync{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);
-  background:var(--panel);border:1px solid var(--line);padding:6px 10px;border-radius:999px}
+#sync{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);font-weight:600;
+  background:var(--panel);border:1px solid var(--line);padding:7px 11px;border-radius:999px}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--faint)}
 .dot.ok{background:var(--ok)} .dot.pend{background:var(--warn)} .dot.err{background:var(--bad)}
 .icon-btn{width:34px;height:34px;border-radius:999px;border:1px solid var(--line);
@@ -296,7 +302,7 @@ body.training nav#tabs, body.training #zeitbar, body.training #heute{display:non
 .ts-kopf{display:flex;align-items:baseline;gap:8px}
 .ts-kopf b{font-size:2rem;line-height:1.1;color:var(--c-essen);font-variant-numeric:tabular-nums}
 .ts-kopf b.ts-drueber{color:var(--c-training)}
-.ts-k{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--c-essen) 14%,transparent)}
+.ts-k{font-size:13.5px;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--c-essen) 14%,transparent)}
 .ts-v{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:.92rem}
 .ts-v .chip{flex:none}
 .ts-v.ts-warn span{color:var(--c-training);font-weight:600}
@@ -384,3 +390,130 @@ path.wo-sel{stroke:var(--fg);stroke-width:1.5}
 .kc-sheet{position:fixed;inset:0;z-index:40;background:#0008;display:flex;align-items:flex-end;overscroll-behavior:contain}
 .kc-sheet .card{width:100%;margin:0;border-radius:18px 18px 0 0;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 .kc-sheet .go.sek{margin-top:8px}
+
+/* ================= v81: Tagebuch ================= */
+.es-ansicht{margin:2px 0 12px}
+.tb-datum{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.tb-datum .icon-btn{width:40px;height:40px}
+.tb-datum .icon-btn svg{width:20px;height:20px}
+.tb-tag{position:relative;flex:1;text-align:center;font-size:20px;font-weight:750;letter-spacing:-.015em;line-height:1.15}
+.tb-tag small{display:block;font-size:12.5px;font-weight:600;color:var(--dim);letter-spacing:0}
+.tb-tag input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;border:0}
+.tb-ring{padding:14px 14px 12px}
+.tb-ring-btn{all:unset;display:block;width:100%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tb-bogen-box{position:relative;max-width:260px;margin:0 auto}
+.tb-bogen{display:block;width:100%;height:auto}
+.tb-b0{fill:none;stroke:var(--panel2);stroke-width:16;stroke-linecap:round}
+.tb-b1{fill:none;stroke-width:16;stroke-linecap:round;transition:stroke-dasharray .4s ease}
+.tb-mitte{position:absolute;left:0;right:0;bottom:4px;text-align:center}
+.tb-mitte b{display:block;font-size:38px;line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tb-mitte b.tb-drueber{color:var(--c-training)}
+.tb-mitte span{font-size:13px;color:var(--dim);font-weight:600}
+.tb-ziel-z{text-align:center;margin:6px 0 0;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.tb-mks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.tb-mk{display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px}
+.tb-mk-k{position:relative;width:58px;height:58px}
+.tb-mk-k svg{width:100%;height:100%}
+.tb-mk-k b{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:750;font-variant-numeric:tabular-nums}
+.tb-k0{fill:none;stroke:var(--panel2);stroke-width:6}
+.tb-k1{fill:none;stroke-width:6;stroke-linecap:round}
+.tb-mk span{font-size:12.5px;font-weight:650;margin-top:3px}
+.tb-mk small{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+.tb-hinw{text-align:center;margin-top:8px!important}
+.tb-warn{padding:6px 14px 12px}
+.tb-liste{display:flex;flex-direction:column;gap:6px}
+.tb-e{display:grid;grid-template-columns:46px 1fr auto;align-items:center;gap:8px;width:100%;text-align:left;
+  padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+.tb-z{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+.tb-t{font-size:15px;font-weight:650;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+.tb-t small{display:block;font-size:12px;font-weight:500;color:var(--dim)}
+.tb-k{text-align:right;font-size:16px;font-weight:750;font-variant-numeric:tabular-nums}
+.tb-k small{display:block;font-size:11.5px;font-weight:500;color:var(--dim)}
+.tb-e.tb-fl .tb-t::before{content:"🚴 ";font-weight:400}
+.tb-e.tb-offen{border-color:color-mix(in srgb,var(--c-essen) 55%,var(--line))}
+.tb-e.tb-offen .tb-t small{color:var(--c-essen)}
+.tb-leer{color:var(--dim);font-size:14px;text-align:center;padding:18px 0;margin:0}
+.tb-fuss{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:12px}
+#tb{padding-bottom:64px;min-height:60vh}
+.fab{position:fixed;z-index:12;right:max(16px,calc((100vw - 620px)/2 + 16px));bottom:calc(86px + env(safe-area-inset-bottom));
+  padding:14px 22px;border:0;border-radius:999px;background:var(--c-essen);color:var(--on-accent);font-size:16.5px;font-weight:750;
+  box-shadow:0 6px 18px #0000004d}
+section.tab:not(.on) .fab{display:none}
+
+/* Blaetter (von unten) */
+.blatt{position:fixed;inset:0;z-index:30;background:#000a;display:flex;align-items:flex-end;overscroll-behavior:contain}
+.blatt-in{width:100%;max-width:620px;margin:0 auto;background:var(--bg);border-radius:18px 18px 0 0;
+  max-height:calc(100% - env(safe-area-inset-top) - 18px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding:12px 16px calc(22px + env(safe-area-inset-bottom));animation:hoch .2s ease-out}
+.blatt-hoch{height:calc(100% - env(safe-area-inset-top) - 18px)}
+@keyframes hoch{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.blatt-kopf{display:flex;align-items:center;gap:10px;position:sticky;top:-12px;z-index:3;background:var(--bg);
+  margin:-12px -16px 8px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.blatt-kopf b{flex:1;font-size:17px;line-height:1.25;min-width:0}
+.blatt-kopf b small{display:block;font-size:12.5px;font-weight:500;color:var(--dim)}
+.blatt-kopf .link{text-decoration:none;font-weight:650;color:var(--tc,var(--accent));padding:6px 2px;flex:none}
+.blatt-kopf .icon-btn{flex:none;font-size:20px;line-height:1}
+.plus-zeit{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;font-weight:650}
+#plus-uhr-chip{position:relative}
+#plus-uhr-chip input{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0;border:0}
+#plus-reiter{margin-top:10px}
+.plus-knoepfe{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;position:sticky;bottom:-22px;
+  background:var(--bg);padding:10px 0 4px;margin-top:10px}
+.plus-knoepfe .k{font-size:22px;min-height:62px}
+
+/* Eintrag */
+.eb-b{font-size:13.5px;color:var(--dim);margin:2px 0 8px;line-height:1.45}
+.eb-makro{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 4px}
+.eb-makro span{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;
+  font-size:11.5px;color:var(--dim)}
+.eb-makro b{display:block;font-size:18px;color:var(--fg);font-variant-numeric:tabular-nums}
+.eb-claude{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding:10px 12px;border-radius:12px;font-size:14px;
+  background:color-mix(in srgb,var(--c-essen) 12%,transparent)}
+.eb-zl{display:flex;flex-direction:column;gap:6px}
+.eb-z{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;width:100%;text-align:left;
+  padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:14.5px}
+.eb-z span:first-child{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.eb-z small{font-weight:500;color:var(--dim)}
+.eb-z-g{color:var(--dim);font-variant-numeric:tabular-nums}
+.eb-z-k{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;min-width:44px}
+.eb-z-k small{display:block;font-size:10.5px;font-weight:500}
+.eb-plus{margin-top:8px}
+.eb-akt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:16px}
+.eb-akt2{grid-template-columns:1fr 1fr}
+.eb-akt .k{font-size:19px;min-height:58px;padding:8px 2px}
+.eb-akt .k small{font-size:11px}
+.eb-akt .eb-weg{color:var(--bad)}
+.eb-fuss{position:sticky;bottom:-22px;background:var(--bg);padding:4px 0 6px;margin-top:8px}
+.eb-fuss .go{margin-top:8px}
+.eb-feld span{display:block;font-size:13px;color:var(--dim);font-weight:650;margin-bottom:6px}
+.eb-feld input{padding:11px}
+/* Naehrstoffbalken (% Bedarf) */
+.nb-liste{display:flex;flex-direction:column;gap:7px}
+.nb{display:grid;grid-template-columns:1fr 92px;grid-template-rows:auto auto;column-gap:10px;row-gap:3px;font-size:13.5px}
+.nb-n{font-weight:600}
+.nb-v{color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.nb-bar{grid-column:1;height:7px;border-radius:99px;background:var(--panel2);overflow:hidden;align-self:center}
+.nb-bar i{display:block;height:100%;border-radius:99px;background:var(--c-essen)}
+.nb-bar i.voll{background:var(--ok)}
+.nb-bar i.knapp{background:var(--warn)}
+.nb-modus{margin:2px 0 12px}
+.tb-supp{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap;width:100%}
+.tb-supp-n{font-size:13px;color:var(--dim);font-weight:600;margin-right:2px}
+.tb-supp .chip.an{color:var(--ok);opacity:1}
+.tb-supp .chip:disabled{cursor:default}
+.mw-kopf{margin:0 0 4px}
+.mw-gut{font-size:14px;color:var(--ok);margin:6px 0}
+.mw-kopf-btn{display:flex;align-items:baseline;justify-content:space-between;width:100%;border:0;background:none;padding:0;margin:0 0 8px;color:inherit;text-align:left;cursor:pointer}
+.mw-kopf-btn h2{margin:0}
+.nb-p{font-size:12px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums;min-width:40px}
+/* Ziel-Zerlegung */
+.zr-liste{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
+.zr{display:flex;justify-content:space-between;gap:10px;padding:10px 13px;border-top:1px solid var(--line);font-size:14.5px}
+.zr:first-child{border-top:0}
+.zr b{font-variant-numeric:tabular-nums}
+.zr-summe{background:var(--panel2);font-weight:700}
+/* Zifferntastatur */
+.ze-feld{display:flex;align-items:center;gap:10px}
+.ze-feld input{font-size:28px;font-weight:700;text-align:center;padding:12px}
+.ze-feld span{font-size:17px;color:var(--dim);font-weight:650}
+.wz-it.sel{cursor:text}

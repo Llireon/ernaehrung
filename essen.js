@@ -21,12 +21,10 @@ $("#f-send").addEventListener("click", async () => {
   const kcal = wFk.get();
   await eintragen({ type: "essen", beschreibung: text || null, vertrauen: wahl("#f-vert").v || "gut",
                     ...(kcal ? { kcal_selbst: kcal } : {}) }, { medien, ordner: "essen" });
-  $("#f-text").value = ""; fFotos.reset(); fRec.reset(); wFk.set(null);
+  $("#f-text").value = ""; fFotos.reset(); fRec.reset(); wFk.set(null); zuKachel();
 });
 
-// ---------- Kacheln (v75) ----------
-// Oben im Reiter: Rezepte + Mensa fest, dahinter zuletzt oft Gegessenes (kachelnRender in schnell.js).
-// Ein Tipp oeffnet die passende Box darunter, ein zweiter Tipp schliesst sie wieder.
+// ---------- Rezepte (v75, seit v81 im +Essen-Blatt unter "Rezepte"; Mensa als Knopf unten) ----------
 const REZ_KACHELN = [
   { key: "porridge", n: "Porridge", ic: "🥣", box: "#porridge-box",
     sub: () => last["porridge.g"] ? `zuletzt ${last["porridge.g"]} g` : "Haferflocken" },
@@ -35,28 +33,31 @@ const REZ_KACHELN = [
   { key: "lasagne", n: "Lasagne", ic: "🫕", box: "#form-box", form: true, sub: () => "Stücke der Form" },
   { key: "cannelloni", n: "Cannelloni", ic: "🍝", box: "#form-box", form: true, sub: () => "Stücke der Form" }
 ];
-const BOXEN = ["#porridge-box", "#crepes-box", "#form-box", "#mensa-box", "#se-wahl"];
+const BOXEN = ["#porridge-box", "#crepes-box", "#form-box", "#mensa-box", "#se-wahl", "#frei-box"];
 let kachelOffen = null;
-// key: Rezept-key, "p:<produkt-id>" oder null (alles zu). Gleiche Kachel nochmal = zu.
+// v81: Boxen liegen im +Essen-Blatt (tagebuch.js: plusAuf/plusZu). key: Rezept-key, "frei", "p:<produkt-id>"
+// oder null (zurueck zur Liste).
 function zeigeBox(key){
-  kachelOffen = key === kachelOffen ? null : key;
+  kachelOffen = key || null;
   BOXEN.forEach(b => $(b).hidden = true);
-  $$("#kacheln > button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === kachelOffen)));
-  if (!kachelOffen) return null;
+  const liste = !kachelOffen;
+  $("#plus-liste").hidden = !liste; $("#plus-knoepfe").hidden = !liste; $("#plus-zurueck").hidden = liste;
+  if (liste){ $("#plus-titel").textContent = "Essen eintragen"; return null; }
   const r = REZ_KACHELN.find(x => x.key === kachelOffen);
   if (r){
-    $(r.box).hidden = false;
+    $(r.box).hidden = false; $("#plus-titel").textContent = r.n;
     if (r.form) formWaehle(r);
     if (r.key === "mensa" && typeof mensaOeffnen === "function") mensaOeffnen();
-  }
-  // Box liegt unter drei Kachelreihen: die angetippte Kachel nach oben holen, Box direkt darunter sichtbar
-  const box = r ? $(r.box) : $("#se-wahl");
-  setTimeout(() => window.scrollTo({ top: box.getBoundingClientRect().top + window.scrollY - 150, behavior: "smooth" }), 40);
+  } else if (kachelOffen === "frei"){
+    $("#frei-box").hidden = false; $("#plus-titel").textContent = "Freitext · Foto · Sprache";
+  } else { $("#se-wahl").hidden = false; $("#plus-titel").textContent = "Menge"; }
+  $("#plus .blatt-in").scrollTop = 0;
   return kachelOffen;
 }
+// Nach dem Eintragen: Blatt zu, Tagebuch zeigt den Eintrag
 function zuKachel(){
   kachelOffen = null; BOXEN.forEach(b => $(b).hidden = true);
-  if (typeof kachelnRender === "function") kachelnRender();
+  if (typeof plusZu === "function") plusZu();
 }
 
 const wPorr = walze($("#p-gramm"), { min: 20, max: 250, step: 1, einheit: "g", key: "porridge.g", start: 100 });

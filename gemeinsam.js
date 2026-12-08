@@ -1,7 +1,7 @@
 // Logger -- Konstanten, Speicher, Hilfen, Walze, Fotos, Sprachnachricht, Zeitpunkt, Warteschlange. Klassisches Skript: oberste const/function sind
 // fuer die spaeter geladenen Dateien sichtbar. Reihenfolge steht in index.html.
 "use strict";
-const VERSION = 80;
+const VERSION = 81;
 const MILCH_NAME = { hafermilch_edeka_fermentiert: "Hafermilch (Edeka ferm.)", hafermilch: "Hafer Natur (Edeka)",
                      hafermilch_rewe_natur: "Hafer Natur (REWE)", hafermilch_dm_natur: "Hafer Natur (dm)", milch_fettarm: "Kuhmilch 1,5 %" };
 const OWNER = "Llireon", REPO = "ernaehrung-data", VL_REPO = "vorlesung-audio";
@@ -114,7 +114,8 @@ function walze(host, o){
   const nk = o.nk === 1 || o.nk === 2, nk2 = o.nk === 2, teil = nk2 ? 100 : 10;
   const cols = nk ? [spanne(o.min, o.max, 1), nk2 ? spanne(0, 95, 5) : spanne(0, 9, 1)]
                   : [(o.leer ? [null] : []).concat(spanne(o.min, o.max, o.step || 1))];
-  const fmt = (v, ci) => v === null ? o.leer : (nk ? (nk2 && ci === 1 ? String(v).padStart(2, "0") : String(v))
+  let fmt;
+  fmt = (v, ci) => v === null ? o.leer : (nk ? (nk2 && ci === 1 ? String(v).padStart(2, "0") : String(v))
                                                     : o.fmt ? o.fmt(v) : (o.step < 1 ? komma(v, 1) : String(v)));
   const idx = cols.map(() => 0);
   const els = cols.map((werte, ci) => {
@@ -143,8 +144,26 @@ function walze(host, o){
         if (weich) els[ci].scrollTo({ top: i * H, behavior: "smooth" }); else els[ci].scrollTop = i * H; });
       o.onChange && o.onChange(api.get());
     },
-    merken(){ if (o.key) merken(o.key, api.get()); }
+    merken(){ if (o.key) merken(o.key, api.get()); },
+    tippen: () => tippen(),
+    genau(v){ einfuegen(v); api.set(v); }
   };
+  // Eingetippter Wert, der nicht auf dem Raster liegt (437 kcal bei 10er-Schritten): einsortieren, damit er genau bleibt
+  function einfuegen(v){
+    if (nk || v === null || cols[0].includes(v)) return;
+    const w = cols[0], i = w.findIndex(x => x !== null && x > v);
+    w.splice(i < 0 ? w.length : i, 0, v);
+    els[0].innerHTML = w.map(x => `<div class="wz-it">${fmt(x, 0)}</div>`).join("");
+  }
+  function tippen(){
+    const jetzt = api.get();
+    zahlEingabe({ wert: jetzt, einheit: o.einheit || "", nk: nk ? (nk2 ? 2 : 1) : (o.tipNk ?? (o.step && o.step < 1 ? 1 : 0)),
+                  min: o.min, max: o.max, leer: o.leer }, v => {
+      if (v === undefined) return;
+      if (v !== null) v = Math.max(o.min, Math.min(o.max, v));
+      einfuegen(v); api.set(v, true);
+    });
+  }
   // Beim Sichtbarwerden feuert der Browser ein Scroll-Ereignis mit Position ~0,
   // bevor die Walze positioniert ist. Bis dahin Scroll-Ereignisse ignorieren.
   let bereit = !window.ResizeObserver;
@@ -161,7 +180,10 @@ function walze(host, o){
     }, { passive: true });
     c.addEventListener("click", ev => {
       const it = ev.target.closest(".wz-it"); if (!it) return;
-      c.scrollTo({ top: [...c.children].indexOf(it) * H, behavior: "smooth" });
+      const i = [...c.children].indexOf(it);
+      // v81: Tipp auf die gewaehlte Zahl -> Zifferntastatur (Leone 08.12.: Walze allein zu grob/zu lang)
+      if (i === idx[ci]){ tippen(); return; }
+      c.scrollTo({ top: i * H, behavior: "smooth" });
     });
   });
   // In einem versteckten Reiter greift scrollTop nicht -- beim Sichtbarwerden nachziehen.
@@ -272,12 +294,54 @@ function recorder(host){
 const audioEndung = mime => mime.includes("mp4") || mime.includes("aac") ? "m4a"
                           : mime.includes("ogg") ? "ogg" : "webm";
 
+// ---------- Zifferntastatur (v81) ----------
+// Blatt mit Zahlenfeld; Komma oder Punkt, leer = "leer"-Wert der Walze (null). cb(undefined) = abgebrochen.
+function zahlEingabe(o, cb){
+  const b = document.createElement("div"); b.className = "kc-sheet";
+  const start = o.wert === null || o.wert === undefined ? "" : String(o.wert).replace(".", ",");
+  b.innerHTML = `<div class="card"><h2>${esc(o.titel || "Wert eintippen")}</h2>
+    <div class="ze-feld"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(start)}"
+      aria-label="Zahl"><span>${esc(o.einheit || "")}</span></div>
+    ${o.leer ? `<p class="hint">Leer lassen = ${esc(o.leer)}</p>` : ""}
+    <button class="go" data-ok type="button">übernehmen</button><button class="go sek" data-zu type="button">abbrechen</button></div>`;
+  document.body.appendChild(b);
+  const inp = b.querySelector("input");
+  inp.focus(); inp.select();
+  const fertig = v => { b.remove(); cb(v); };
+  const lesen = () => {
+    const t = inp.value.trim().replace(",", ".");
+    if (!t) return o.leer ? null : undefined;
+    const v = parseFloat(t); if (!isFinite(v)) return undefined;
+    const f = Math.pow(10, o.nk || 0); return Math.round(v * f) / f;
+  };
+  b.addEventListener("click", ev => {
+    if (ev.target === b || ev.target.closest("[data-zu]")) return fertig(undefined);
+    if (ev.target.closest("[data-ok]")) fertig(lesen());
+  });
+  inp.addEventListener("keydown", ev => { if (ev.key === "Enter"){ ev.preventDefault(); fertig(lesen()); } });
+}
+
+// Rueckfrage als Blatt (v81): confirm() ist im Artifact-Rahmen gesperrt und auf dem iPhone haesslich
+function frage(text, ja = "ja", { gefahr = false } = {}){
+  return new Promise(res => {
+    const b = document.createElement("div"); b.className = "kc-sheet";
+    b.innerHTML = `<div class="card"><h3 style="margin-bottom:6px">${esc(text)}</h3>
+      <button class="go${gefahr ? " bad" : ""}" data-ok type="button">${esc(ja)}</button>
+      <button class="go sek" data-zu type="button">abbrechen</button></div>`;
+    document.body.appendChild(b);
+    b.addEventListener("click", ev => {
+      if (ev.target === b || ev.target.closest("[data-zu]")){ b.remove(); res(false); }
+      else if (ev.target.closest("[data-ok]")){ b.remove(); res(true); }
+    });
+  });
+}
+
 // ---------- Nachtraeglicher Zeitpunkt ----------
 // Bewusst NICHT in den localStorage: ein vergessener Rueckdatier-Modus wuerde
 // sonst Tage spaeter noch stille Falscheintraege erzeugen. Reload = zurueck auf jetzt.
 let zeitOverride = null;            // {hhmm:"21:20", tag:"heute"|"gestern"}
 function isoMit(hhmm, tag){
-  const d = new Date();
+  const d = /^\d{4}-\d\d-\d\d$/.test(tag || "") ? new Date(tag + "T12:00:00") : new Date();
   if (tag === "gestern") d.setDate(d.getDate() - 1);
   const [h, m] = hhmm.split(":").map(Number);
   d.setHours(h, m, 0, 0);
@@ -288,6 +352,7 @@ function tagRaten(hhmm){
   const d = new Date(), [h, m] = hhmm.split(":").map(Number);
   return (h * 60 + m) > (d.getHours() * 60 + d.getMinutes()) ? "gestern" : "heute";
 }
+const tagWort = t => /^\d{4}-/.test(t || "") ? `${+t.slice(8, 10)}.${+t.slice(5, 7)}.` : t;
 function zeitRender(){
   const bar = $("#zeitbar"), chip = $("#zeitChip"), lab = $("#zeitLab");
   if (zeitOverride){
@@ -343,7 +408,7 @@ async function eintragen(payload, { medien = [], ts: tsFix = null, ordner = "ess
   if (!saveQ()) toast("Speicher voll – bitte synchronisieren");
   if (typeof tsMerke === "function") tsMerke(p);   // Live-Tagesstand (tagesstand.js, v71)
   render(); flush();
-  if (!quiet) toast(zeitOverride && !tsFix ? `eingetragen – ${zeitOverride.tag} ${zeitOverride.hhmm}` : "eingetragen");
+  if (!quiet) toast(zeitOverride && !tsFix ? `eingetragen – ${tagWort(zeitOverride.tag)} ${zeitOverride.hhmm}` : "eingetragen");
   return p;
 }
 

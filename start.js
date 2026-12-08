@@ -10,7 +10,9 @@ function zeigeTab(name){
   const nb = $(`nav#tabs button[data-tab=${name}]`);
   const t = $(".title"); t.style.setProperty("--tc", nb ? nb.style.getPropertyValue("--tc") : "var(--accent)");
   $("#titelIcon").innerHTML = nb ? nb.querySelector("svg").outerHTML : $("#zahnrad svg").outerHTML;
-  $("#heute").hidden = name === "mehr";
+  // v81: Essen hat oben den Umschalter Essen | Gewicht und datiert ueber das +Essen-Blatt -- kein Titel, keine Zeitleiste
+  $(".title").hidden = name === "essen";
+  $("#zeitbar").hidden = name === "essen" || name === "mehr";
   if (name === "training") holeRaStand();
   if (name === "trinken") trAnsicht("eintragen");
   if (name === "uni") holeVorlesungen();
@@ -42,5 +44,6 @@ try { startTab = sessionStorage.getItem("ernaehrung.tab") || "essen"; } catch(e)
 if (tr) startTab = "training";
 if (tr) uebGrid();
 zeigeTab(TITEL[startTab] ? startTab : "essen");
+esAnsicht(ls.raw(ESK) === "gewicht" ? "gewicht" : "essen");
 trRender(true); if (tr) wachHalten();
 aufraeumen().then(() => { render(); flush(); });

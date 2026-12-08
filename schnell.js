@@ -10,7 +10,7 @@ const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ
 async function holeProdukte(){
   seListe();
   const j = await holeFeedback("produkte.json");   // v79: PC oder Cloud, das neuere
-  if (j){ ls.set(PRK, j); produkte = j.produkte || []; seListe(); kachelnRender(); }
+  if (j){ ls.set(PRK, j); produkte = j.produkte || []; seListe(); if (typeof tbRender === "function") tbRender(); }
 }
 
 const kurz = p => p.n.replace(/\s*\(.*$/, "").replace(/,\s*St(ue|ü)ck\b.*$/i, "");
@@ -21,20 +21,34 @@ function seTreffer(q){
   return produkte.filter(p => { const h = norm(`${p.n} ${p.m || ""} ${p.id}`); return w.every(x => h.includes(x)); })
                  .slice(0, 12);
 }
+// v81: Liste im +Essen-Blatt -- Reiter Zuletzt (Chronik) / Haeufig / Rezepte, mit Suchtext immer Treffer.
+let plusReiter = "zuletzt";
 function seListe(){
   const host = $("#se-liste"); if (!host) return;
-  if (!produkte.length){ host.innerHTML = `<p class="hint">Produktliste kommt beim nächsten Abgleich.</p>`; return; }
   const q = $("#se-suche").value.trim();
-  if (!q){ host.innerHTML = seChronik(); return; }
+  if (!q && plusReiter === "rezepte"){
+    host.innerHTML = REZ_KACHELN.filter(r => r.key !== "mensa").map(r => `<button class="se-p" data-rez="${r.key}">
+      <span>${r.ic} ${esc(r.n)}</span><small>${esc(r.sub())}</small></button>`).join("");
+    return;
+  }
+  if (!produkte.length){ host.innerHTML = `<p class="hint">Produktliste kommt beim nächsten Abgleich.</p>`; return; }
+  if (!q){ host.innerHTML = (plusReiter === "haeufig" ? seHaeufig() : seChronik())
+             || `<p class="hint">Noch nichts – oben suchen.</p>`; return; }
   const t = seTreffer(q);
   host.innerHTML = t.length ? t.map(p => `<button class="se-p" data-id="${esc(p.id)}">
       <span>${esc(kurz(p))}${marke(p) ? ` <small>${esc(marke(p))}</small>` : ""}</span>
       <small>${Math.round(p.kcal)} kcal · ${komma(p.p)} P</small></button>`).join("")
-    : `<p class="hint">Nichts gefunden – dann oben als Text/Foto eintragen.</p>`;
+    : `<p class="hint">Nichts gefunden – dann unten als Freitext/Foto eintragen.</p>`;
+}
+function seHaeufig(){
+  const l = produkte.filter(p => p.s).sort((a, b) => b.s - a.s).slice(0, 25);
+  return l.map(p => `<button class="se-p" data-id="${esc(p.id)}">
+      <span>${esc(kurz(p))}${marke(p) ? ` <small>${esc(marke(p))}</small>` : ""}</span>
+      <small>${p.s}× · ${p.g ? `zuletzt ${zahl(p.g)} ${p.ml ? "ml" : "g"}` : ""}</small></button>`).join("");
 }
 // Chronik (v78): bei leerer Suche "Zuletzt gegessen", neuestes zuerst. Vom PC je Produkt das letzte Mal allein
 // gegessen (l = Zeit, lg = Menge, produkte_push.py), dazu eigene noch nicht gesyncte Eintraege (tagesstand.js, TSE).
-const CHRONIK_N = 8;
+const CHRONIK_N = 15;
 function seZeit(ts){
   const t = ts.slice(0, 10), uhr = ts.slice(11, 16), h = nowIso().slice(0, 10);
   const gestern = isoAus(new Date(Date.now() - 864e5)).slice(0, 10);
@@ -47,13 +61,13 @@ function seChronik(){
   const zuletzt = {};
   for (const p of produkte) if (p.l) zuletzt[p.id] = { ts: p.l, g: p.lg ?? p.g };
   for (const e of (typeof TSE === "string" ? ls.get(TSE, []) : []))
-    if (Object.keys(e.g || {}).length <= 2) for (const [id, g] of Object.entries(e.g))   // wie am PC: allein gegessen
+    if (e.g && Object.keys(e.g).length <= 2) for (const [id, g] of Object.entries(e.g))   // wie am PC: allein gegessen
       if (e.ts && (!zuletzt[id] || e.ts.slice(0, 16) > zuletzt[id].ts)) zuletzt[id] = { ts: e.ts.slice(0, 16), g };
   const liste = Object.entries(zuletzt).map(([id, z]) => ({ p: produkte.find(x => x.id === id), ...z }))
     .filter(x => x.p).sort((a, b) => b.ts.localeCompare(a.ts));
   if (!liste.length) return "";
-  const offen = $("#se-liste").dataset.alle === "1", n = offen ? 30 : CHRONIK_N;
-  return `<p class="se-chronik">Zuletzt gegessen</p>` + liste.slice(0, n).map(({ p, ts, g }) => `<button class="se-p" data-id="${esc(p.id)}">
+  const offen = $("#se-liste").dataset.alle === "1", n = offen ? 40 : CHRONIK_N;
+  return liste.slice(0, n).map(({ p, ts, g }) => `<button class="se-p" data-id="${esc(p.id)}">
       <span>${esc(kurz(p))}${marke(p) ? ` <small>${esc(marke(p))}</small>` : ""}</span>
       <small>${seZeit(ts)} · ${zahl(Math.round(g))} ${p.ml ? "ml" : "g"}</small></button>`).join("")
     + (liste.length > n ? `<button class="chip se-mehr" type="button">Mehr anzeigen</button>` : "");
@@ -75,18 +89,19 @@ function seWaehle(id){
   seWahl = produkte.find(p => p.id === id); if (!seWahl) return;
   $("#se-wahl").hidden = false;
   $("#se-name").textContent = kurz(seWahl);
-  wSe = walze($("#se-g"), { min: 1, max: 800, step: 1, einheit: seWahl.ml ? "ml" : "g", key: `se.${seWahl.id}`,
+  wSe = walze($("#se-g"), { min: 1, max: 2000, step: 1, einheit: seWahl.ml ? "ml" : "g", key: `se.${seWahl.id}`,
                             start: seWahl.g || seWahl.st || 100, onChange: seAusgabe });
   $("#se-st").innerHTML = seWahl.st ? [1, 2, 3, 4].map(n => `<button class="chip" data-n="${n}">${n} Stück</button>`).join("") : "";
   $$("#se-st .chip").forEach(b => b.onclick = () => wSe.set(Math.round(+b.dataset.n * seWahl.st * 10) / 10, true));
   seAusgabe();
-  $("#se-wahl").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 $("#se-suche").addEventListener("input", seListe);
+gruppe("#plus-reiter", d => { plusReiter = d.r; $("#se-liste").dataset.alle = ""; seListe(); });
 $("#se-liste").addEventListener("click", ev => {
   if (ev.target.closest(".se-mehr")){ $("#se-liste").dataset.alle = "1"; seListe(); return; }
+  const r = ev.target.closest("[data-rez]"); if (r){ zeigeBox(r.dataset.rez); return; }
   const b = ev.target.closest(".se-p"); if (!b) return;
-  if (kachelOffen !== "p:" + b.dataset.id) zeigeBox("p:" + b.dataset.id);
+  zeigeBox("p:" + b.dataset.id);
   seWaehle(b.dataset.id);
 });
 $("#se-send").addEventListener("click", async () => {
@@ -100,35 +115,4 @@ $("#se-send").addEventListener("click", async () => {
   seWahl = null; $("#se-suche").value = ""; seListe(); zuKachel();
 });
 
-// ---------- Kacheln (v75): Rezepte (essen.js) + feste Saisonkachel + zuletzt oft allein Gegessenes ----------
-// s14 = allein gegessen in den letzten 14 Tagen (produkte_push.py); Altes wie Haribo faellt so von selbst raus.
-const FEST = [{ id: "ritter_sport_adventskalender", ic: "🎄", n: "Advents\u00adkalender", monat: 12 }];
-const EMO = [["banane", "🍌"], ["casein", "🥤"], ["whey", "🥤"], ["huel", "🥤"], ["quark", "🥛"], ["joghurt", "🥛"],
-  ["lebkuchen", "🍪"], ["keks", "🍪"], ["stollen", "🍞"], ["brot", "🍞"], ["toast", "🍞"], ["bonbon", "🍬"],
-  ["edamer", "🧀"], ["kase", "🧀"], ["mozzarella", "🧀"], ["apfel", "🍎"], ["mandarine", "🍊"], ["orange", "🍊"],
-  ["beere", "🫐"], ["schoko", "🍫"], ["nuss", "🥜"], ["brownie", "🍫"], ["teig", "🥐"]];
-const kachelEmo = p => { const h = norm(`${p.n} ${p.id}`); const t = EMO.find(([k]) => h.includes(k)); return t ? t[1] : "🍽️"; };
-const kachelName = p => kurz(p).split(",")[0].replace(/\s+mit\s.*$/i, "").split(/\s+/).slice(0, 2)
-  .map(w => w.length > 12 && w.includes("-") ? w.split("-")[0] : w).join(" ");
-function kachelnRender(){
-  const host = $("#kacheln"); if (!host) return;
-  const monat = new Date().getMonth() + 1;
-  const fest = FEST.filter(f => f.monat === monat).map(f => ({ ...f, p: produkte.find(x => x.id === f.id) })).filter(f => f.p);
-  const frei = Math.max(0, 9 - REZ_KACHELN.length - fest.length);
-  const zuletzt = produkte.filter(p => p.s14 && !fest.some(f => f.id === p.id)).sort((a, b) => b.s14 - a.s14).slice(0, frei);
-  const prod = [...fest.map(f => ({ p: f.p, ic: f.ic, n: f.n })),
-                ...zuletzt.map(p => ({ p, ic: kachelEmo(p), n: kachelName(p) }))];
-  const einheit = p => p.ml ? "ml" : "g";
-  host.innerHTML = REZ_KACHELN.map(r =>
-      `<button class="rez" data-k="${r.key}" aria-pressed="${kachelOffen === r.key}"><span class="ic" aria-hidden="true">${r.ic}</span>${esc(r.n)}<small>${esc(r.sub())}</small></button>`).join("")
-    + prod.map(({ p, ic, n }) =>
-      `<button data-k="p:${esc(p.id)}" aria-pressed="${kachelOffen === "p:" + p.id}"><span class="ic" aria-hidden="true">${ic}</span>${esc(n)}<small>${
-        p.st ? `${zahl(p.st)} ${einheit(p)} je Stück` : p.g ? `zuletzt ${zahl(p.g)} ${einheit(p)}` : ""}</small></button>`).join("");
-}
-$("#kacheln").addEventListener("click", ev => {
-  const b = ev.target.closest("button"); if (!b) return;
-  const k = zeigeBox(b.dataset.k);
-  if (k && k.startsWith("p:")) seWaehle(k.slice(2));
-});
-kachelnRender();
 holeProdukte();
