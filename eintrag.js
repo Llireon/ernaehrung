@@ -49,7 +49,7 @@ function ebZeichne(){
   if (a === "zutat") ebZutatWalze();
   if (a === "topf") ebTopfWalze();
   if (a === "topfz") ebTopfZutatWalze();
-  if (a === "korr"){ eb.rec = recorder(host.querySelector("#eb-rec")); }
+  if (a === "korr"){ eb.rec = recorder(host.querySelector("#eb-rec")); eb.fot = fotoSammler(host.querySelector("#eb-fot")); }
   if (a === "suche"){ const i = host.querySelector("#eb-such"); i.focus(); ebSucheListe(); }
   const fuss = eb.blatt.querySelector(".eb-fuss");
   if (fuss) fuss.hidden = (a === "haupt" || a === "topf") && !(eb.kopie || ebDirty());   // Zutat-Ansichten: "fertig" immer
@@ -100,6 +100,7 @@ function ebZutatHtml(){
         : q.z ? `<p class="sub">Geschätztes Gericht aus ${q.z.length} Komponenten.</p>` : `<p class="sub">Geschätzt, ohne Produktdaten.</p>`}
     <div class="eb-akt eb-akt2">
       <button class="k" type="button" data-a="tauschen">⇄<small>Tauschen</small></button>
+      <button class="k" type="button" data-a="etikett">🏷<small>Etikett</small></button>
       <button class="k eb-weg" type="button" data-a="entfernen">🗑<small>Entfernen</small></button></div>
     <h2>Nährstoffe dieser Zutat</h2><div id="eb-zn">${naehrHtml([q])}</div>
     <div class="eb-fuss"><button class="go" type="button" data-a="zurueck">fertig</button></div>`;
@@ -139,9 +140,10 @@ function ebKorrHtml(){
   return `<div class="blatt-kopf"><button class="link" type="button" data-a="zurueck">‹ zurück</button>
       <b>Claude, korrigier das</b>
       <button class="icon-btn" type="button" data-blatt-zu aria-label="Schließen">×</button></div>
-    <p class="sub">Beschreib, was nicht stimmt (z. B. „300 g Thunfisch im Topf statt 250“). Claude rechnet genau diesen Eintrag neu,
-      es entsteht kein neues Essen.</p>
-    <textarea id="eb-korr-t" aria-label="Korrektur" placeholder="Was soll Claude ändern?" style="margin-top:12px"></textarea>
+    <p class="sub">Beschreib, was nicht stimmt (z. B. „300 g Thunfisch im Topf statt 250“), oder häng ein Foto an (z. B. das Etikett
+      einer Zutat). Claude rechnet genau diesen Eintrag neu, es entsteht kein neues Essen.</p>
+    <textarea id="eb-korr-t" aria-label="Korrektur" placeholder="Was soll Claude ändern?" style="margin-top:12px">${esc(eb.korrText || "")}</textarea>
+    <div id="eb-fot"></div>
     <div id="eb-rec" class="rec"></div>
     <button class="go" type="button" data-a="korr-senden">an Claude schicken</button>`;
 }
@@ -246,7 +248,10 @@ async function ebKlick(ev){
     if (d && u) eb.neuTs = isoMit(u, d);
     eb.ansicht = "haupt"; return ebZeichne();
   }
-  if (a === "korr"){ eb.ansicht = "korr"; return ebZeichne(); }
+  if (a === "korr"){ eb.korrText = ""; eb.ansicht = "korr"; return ebZeichne(); }
+  if (a === "etikett"){   // v84: Etikett zu einer Zutat nachreichen -> Korrektur mit Foto, kein neues Essen
+    eb.korrText = `Etikett für ${ebName(ed.posten[eb.i])}, Werte bitte übernehmen`; eb.ansicht = "korr"; return ebZeichne();
+  }
   if (a === "korr-senden") return ebKorrSenden();
   if (a === "nochmal"){ const o = eb.orig; blattZu(eb.blatt); return oeffneEintrag(o, { kopie: true }); }
   if (a === "loeschen") return ebLoeschen();
@@ -311,10 +316,12 @@ async function ebKcal(kcal){
 }
 async function ebKorrSenden(){
   const text = eb.blatt.querySelector("#eb-korr-t").value.trim(), audio = eb.rec && eb.rec.get();
+  const fotos = eb.fot ? eb.fot.get() : [];
   if (audio === "laeuft") return toast("Aufnahme erst stoppen");
-  if (!text && !audio) return toast("Text oder Sprachnachricht nötig");
+  if (!text && !audio && !fotos.length) return toast("Text, Foto oder Sprachnachricht nötig");
   const o = eb.orig;
-  await eintragen({ type: "korrektur", ziel_id: o.id, text: text || null }, { ts: nowIso(), quiet: true, medien: audio ? [audio] : [] });
+  await eintragen({ type: "korrektur", ziel_id: o.id, text: text || null },
+                  { ts: nowIso(), quiet: true, medien: [...fotos, ...(audio ? [audio] : [])] });
   blattZu(eb.blatt); eb = null;
   toast("an Claude geschickt – Ergebnis in ~1 min"); setTimeout(() => tsNachsehen(), 20000);
 }
