@@ -27,6 +27,11 @@ $("#tok-save").addEventListener("click", () => {
   const v = $("#tok").value.trim();
   if (!v) return toast("Token fehlt");
   ls.setRaw(TK, v); $("#tok").value = ""; toast("Token gespeichert"); flush();
+  // v82: nach frischer Installation (Home-Symbol neu) war bis zum naechsten Start alles leer -- sofort nachladen
+  if (typeof holeProdukte === "function") holeProdukte();
+  if (typeof holeTag === "function") holeTag(true);
+  if (typeof tbHole === "function"){ tbHole(tbTag, true); tbHole(tbPlus(tbTag, -1), true); }
+  if (typeof woHole === "function") woHole();
 });
 // v76: Token fuer den iOS-Kurzbefehl "An Logger" (Renpho-CSV -> Daten-Repo) aus der App holen
 $("#tok-copy").addEventListener("click", async () => {

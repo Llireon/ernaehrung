@@ -418,6 +418,7 @@ function plusAuf(){
   $("#plus").hidden = false; document.body.classList.add("blatt-offen");
   plusZeit(null); zeigeBox(null);
   $("#se-suche").value = ""; seListe();
+  if (!produkte.length && typeof holeProdukte === "function") holeProdukte();   // Liste fehlt noch -> jetzt holen
 }
 function plusZu(){
   $("#plus").hidden = true; zeitOverride = null; zeitRender();
