@@ -67,7 +67,7 @@ function tbSkaliere(e, kcal){
 function tbEintraege(t){
   const d = (tbCache[t] || {}).d;
   const liste = d ? d.eintraege.map(e => ({ ...e, posten: (e.posten || []).map(q => ({ ...q })) })) : [];
-  const da = new Set(liste.map(e => e.id));
+  const da = new Set([...liste.map(e => e.id), ...((d && d.weg) || [])]);   // v85: weg = am PC/in der Cloud geloescht
   const tse = ls.get(TSE, []);
   for (const x of tse) if (x.e && x.tag === t && !da.has(x.id)){ liste.push({ ...x.e, posten: (x.e.posten || []).map(q => ({ ...q })), lokal: 1 }); da.add(x.id); }
   const ops = [...ls.get(AEK, []).map(a => ({ ...a, _a: 1 })),
