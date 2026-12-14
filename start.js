@@ -39,6 +39,14 @@ $("#tok-copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(t); toast("Token kopiert"); }
   catch(e){ const i = $("#tok"); i.type = "text"; i.value = t; i.select(); toast("markiert – jetzt kopieren"); }
 });
+// v87: Groq-Schluessel fuers Diktat (nur localStorage, nie ins Repo)
+const groqStatus = () => $("#groq-st").textContent = ls.raw(GK) ? "Gespeichert ✓" : "Noch keiner gespeichert.";
+$("#groq-save").addEventListener("click", () => {
+  const v = $("#groq").value.trim();
+  if (!v) return toast("Schlüssel fehlt");
+  ls.setRaw(GK, v); $("#groq").value = ""; groqStatus(); toast("Groq-Schlüssel gespeichert");
+});
+groqStatus();
 $("#flush").addEventListener("click", flush);
 window.addEventListener("online", flush);
 setInterval(flush, 60000);

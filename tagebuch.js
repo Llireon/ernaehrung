@@ -97,7 +97,17 @@ function tbEintraege(t){
   return liste.sort((a, b) => (a.ts || "").localeCompare(b.ts || ""));
 }
 // Ziel des Tages. Heute: tag.json (live, inkl. Schritte-Regel), sonst die Tagesdatei.
+// v87: eigene Arbeit-ohne-Schritte-Eintraege, die der Abgleich noch nicht gezaehlt hat (tag.json.ids), kommen obendrauf.
 function tbZiel(t){
+  const z = tbZielServer(t); if (!z || t !== heuteTag()) return z;
+  const gezaehlt = new Set((tagJson && tagJson.tag === t && tagJson.ids) || []);
+  const extra = ls.get(TSE, []).filter(x => x.alltag && x.tag === t && !gezaehlt.has(x.id));
+  if (!extra.length) return z;
+  const plus = extra.reduce((a, x) => a + x.alltag.kcal, 0);
+  return { ...z, ziel: z.ziel + plus, erhaltung: z.erhaltung != null ? z.erhaltung + plus : z.erhaltung,
+           zerlegung: [...(z.zerlegung || []), ...extra.map(x => [`${x.alltag.name} (App, wird abgeglichen)`, x.alltag.kcal])] };
+}
+function tbZielServer(t){
   const d = (tbCache[t] || {}).d, tj = tagJson;
   if (t === heuteTag() && tj){
     if (tj.tag === t) return { ziel: tj.ziel, zerlegung: tj.zerlegung || (d && d.zerlegung), erhaltung: tj.erhaltung,

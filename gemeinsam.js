@@ -1,7 +1,7 @@
 // Logger -- Konstanten, Speicher, Hilfen, Walze, Fotos, Sprachnachricht, Zeitpunkt, Warteschlange. Klassisches Skript: oberste const/function sind
 // fuer die spaeter geladenen Dateien sichtbar. Reihenfolge steht in index.html.
 "use strict";
-const VERSION = 86;
+const VERSION = 87;
 const MILCH_NAME = { hafermilch_edeka_fermentiert: "Hafermilch (Edeka ferm.)", hafermilch: "Hafer Natur (Edeka)",
                      hafermilch_rewe_natur: "Hafer Natur (REWE)", hafermilch_dm_natur: "Hafer Natur (dm)", milch_fettarm: "Kuhmilch 1,5 %" };
 const OWNER = "Llireon", REPO = "ernaehrung-data", VL_REPO = "vorlesung-audio";
@@ -182,7 +182,7 @@ function walze(host, o){
       const it = ev.target.closest(".wz-it"); if (!it) return;
       const i = [...c.children].indexOf(it);
       // v81: Tipp auf die gewaehlte Zahl -> Zifferntastatur (Leone 08.12.: Walze allein zu grob/zu lang)
-      if (i === idx[ci]){ tippen(); return; }
+      if (i === idx[ci]){ if (!o.keinTippen) tippen(); return; }   // v87: Uhrzeit-Walzen (Index statt Zahl) ohne Tastatur
       c.scrollTo({ top: i * H, behavior: "smooth" });
     });
   });
@@ -293,6 +293,87 @@ function recorder(host){
 }
 const audioEndung = mime => mime.includes("mp4") || mime.includes("aac") ? "m4a"
                           : mime.includes("ogg") ? "ogg" : "webm";
+
+// ---------- Diktat ueber Groq (v87) ----------
+// Wie recorder(), aber das Audio geht direkt an Groq Whisper und der Text wird an das Feld angehaengt.
+// Schluessel nur im localStorage dieses Geraets (GK), nie im Repo. Rueckfall (kein Schluessel, offline,
+// Fehler): Audio bleibt wie eine Sprachnachricht und geht mit dem Eintrag hoch, sync.py schreibt es ab.
+// Groq-Kontingent teilt sich mit der Vorlesungs-Action: Aufnahme hoechstens 2 min.
+const GK = "ernaehrung.groq.v1", GROQ_URL = "https://api.groq.com/openai/v1/audio/transcriptions",
+      DIKTAT_MAX_S = 120;
+async function groqText(blob, mime){
+  const key = ls.raw(GK); if (!key) throw new Error("kein Groq-Schlüssel");
+  for (const model of ["whisper-large-v3-turbo", "whisper-large-v3"]){
+    const fd = new FormData();
+    fd.append("file", blob, "diktat." + audioEndung(mime));
+    fd.append("model", model); fd.append("language", "de"); fd.append("response_format", "json");
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000);
+    let r;
+    try { r = await fetch(GROQ_URL, { method: "POST", headers: { Authorization: "Bearer " + key }, body: fd, signal: ac.signal }); }
+    finally { clearTimeout(t); }
+    if (r.status === 429 && model === "whisper-large-v3-turbo") continue;   // eigenes Kontingent fuer v3
+    if (!r.ok) throw new Error("Groq HTTP " + r.status);
+    const j = await r.json();
+    return String(j.text || "").trim();
+  }
+}
+function diktat(host, feld){
+  const grundtext = "🎙 Diktieren";
+  host.innerHTML = `<button class="k rec-btn" type="button" style="width:100%;flex-direction:row;gap:8px">${grundtext}</button>
+    <div class="rec-out" hidden><audio controls preload="metadata"></audio>
+      <button class="chip" type="button">verwerfen</button></div>`;
+  const btn = host.querySelector(".rec-btn"), out = host.querySelector(".rec-out"),
+        au = host.querySelector("audio"), del = out.querySelector("button");
+  const geht = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  if (!geht){ btn.disabled = true; btn.textContent = "Diktat hier nicht verfügbar"; }
+  let mr = null, stream = null, chunks = [], t0 = 0, uhr = 0, erg = null, schreibt = false;
+  const typ = () => {
+    for (const m of ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"])
+      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+    return "";
+  };
+  btn.onclick = async () => {
+    if (schreibt) return;
+    if (mr && mr.state === "recording"){ mr.stop(); return; }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch(e){ toast("Mikrofon nicht freigegeben"); return; }
+    const m = typ();
+    mr = m ? new MediaRecorder(stream, { mimeType: m }) : new MediaRecorder(stream);
+    chunks = [];
+    mr.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+    mr.onstop = async () => {
+      clearInterval(uhr); stream.getTracks().forEach(t => t.stop());
+      btn.classList.remove("lauft");
+      const mime = (mr.mimeType || m || "audio/mp4").split(";")[0];
+      const blob = new Blob(chunks, { type: mime });
+      const sek = Math.round((Date.now() - t0) / 1000);
+      schreibt = true; btn.textContent = "… schreibe ab";
+      try {
+        const text = await groqText(blob, mime);
+        if (text){ feld.value = feld.value.trim() ? feld.value.trim() + " " + text : text;
+                   feld.dispatchEvent(new Event("input")); }
+        else toast("nichts verstanden");
+        btn.textContent = "🎙 weiter diktieren";
+      } catch(e){
+        // Rueckfall: wie Sprachnachricht behalten (eine Aufnahme, die neueste gewinnt)
+        erg = { b64: await blobB64(blob), mime, sek };
+        au.src = URL.createObjectURL(blob); out.hidden = false;
+        btn.textContent = `🎙 neu aufnehmen (${mmss(sek)} als Sprachnachricht)`;
+        toast("Diktat ging nicht (" + (e.name === "AbortError" ? "Zeitlimit" : e.message) + ") – wird als Sprachnachricht gespeichert");
+      } finally { schreibt = false; }
+    };
+    mr.start(1000); t0 = Date.now(); btn.classList.add("lauft");
+    const tick = () => {
+      const s = (Date.now() - t0) / 1000;
+      if (s >= DIKTAT_MAX_S && mr.state === "recording"){ mr.stop(); return; }
+      btn.textContent = `■ Stopp · ${mmss(s)}`;
+    };
+    tick(); uhr = setInterval(tick, 250);
+  };
+  const reset = () => { erg = null; out.hidden = true; au.removeAttribute("src"); btn.textContent = grundtext; };
+  del.onclick = reset;
+  return { get: () => (schreibt || (mr && mr.state === "recording")) ? "laeuft" : erg, reset };
+}
 
 // ---------- Zifferntastatur (v81) ----------
 // Blatt mit Zahlenfeld; Komma oder Punkt, leer = "leer"-Wert der Walze (null). cb(undefined) = abgebrochen.

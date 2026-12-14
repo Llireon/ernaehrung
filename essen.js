@@ -2,7 +2,7 @@
 // fuer die spaeter geladenen Dateien sichtbar. Reihenfolge steht in index.html.
 "use strict";
 // ---------- Essen ----------
-const fFotos = fotoSammler($("#f-fotos")), fRec = recorder($("#f-rec"));
+const fFotos = fotoSammler($("#f-fotos")), fRec = diktat($("#f-rec"), $("#f-text"));   // v87: Groq-Diktat, Rueckfall Sprachnachricht
 // v80: eigene kcal (optional) -- zaehlen sofort, Claude liefert nur die Zusammensetzung (Mikros)
 const KCAL_WZ = { min: 20, max: 2500, step: 10, einheit: "kcal", leer: "–", start: null };
 // Schnellwahl, weil die Walze bei 20 beginnt: ein Tipp springt in die Naehe, Feinschliff per Wisch
@@ -15,7 +15,7 @@ kcalSchnell($("#f-kcal-q"), wFk);
 gruppe("#f-vert");
 $("#f-send").addEventListener("click", async () => {
   const text = $("#f-text").value.trim(), fotos = fFotos.get(), audio = fRec.get();
-  if (audio === "laeuft") return toast("Aufnahme erst stoppen");
+  if (audio === "laeuft") return toast("Diktat läuft noch – erst stoppen bzw. kurz warten");
   if (!text && !fotos.length && !audio) return toast("Text, Foto oder Sprachnachricht nötig");
   const medien = [...fotos, ...(audio ? [audio] : [])];
   const kcal = wFk.get();

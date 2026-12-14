@@ -382,3 +382,45 @@ $("#tr-send").onclick = async () => {
   trRender(); zeigeTab("training");
 };
 
+
+// ---------- Arbeit ohne Schritte (v87) ----------
+// Pauschal wie die Chat-Eintraege (references/tagesziel.md): Stehzeit x (MET - 1,5 Sitzen) x kg.
+// Steh-Anteil 0,8 = Sitzpausen + Gehzeit (Mittel 20.11./23.11./27.11.), "durchgehend" 0,93 = nur Gehzeit.
+// sync.py rechnet mit den Garmin-Viertelstunden nach (scripts/alltag_verfeinern.py, Eintrag verfeinern: true).
+const AR_ART = { labor: { n: "Labor/Schrauben", met: 2.0, b: [1.8, 2.5] }, bewegt: { n: "Arbeit, mehr Bewegung", met: 2.3, b: [2.0, 2.8] },
+                 stehen: { n: "Stehen", met: 1.8, b: [1.6, 2.0] }, kochen: { n: "Kochen am Herd", met: 2.3, b: [2.0, 3.0] } };
+const arUhr = q => `${Math.floor(q / 4)}:${pad((q % 4) * 15)}`;
+const arJetztQ = () => { const d = new Date(); return Math.min(95, Math.round((d.getHours() * 60 + d.getMinutes()) / 15)); };
+const AR_WZ = { min: 0, max: 95, step: 1, fmt: arUhr, keinTippen: true, onChange: () => arRechne() };
+let wArVon = null, wArBis = null;   // onChange feuert schon beim Aufbau -> arRechne wartet auf beide
+wArVon = walze($("#ar-von"), { ...AR_WZ, start: Math.max(0, arJetztQ() - 16) });
+wArBis = walze($("#ar-bis"), { ...AR_WZ, start: arJetztQ() });
+wArVon.set(Math.max(0, arJetztQ() - 16)); wArBis.set(arJetztQ());
+gruppe("#ar-art", () => arRechne());
+$("#ar-durch").addEventListener("click", () => { umschalten("#ar-durch"); arRechne(); });
+function arKg(){
+  const z = typeof tbZielServer === "function" ? tbZielServer(heuteTag()) : null;
+  if (z && z.kg) return z.kg;
+  const r = typeof woJson !== "undefined" && woJson && woJson.ref; return r && r.length ? r[r.length - 1][1] : 74;
+}
+function arRechne(){
+  if (!wArVon || !wArBis) return null;
+  const von = wArVon.get(), bis = wArBis.get(), a = AR_ART[wahl("#ar-art").v || "labor"];
+  if (bis <= von){ $("#ar-out").textContent = "„bis“ muss nach „von“ liegen"; return null; }
+  const roh_h = (bis - von) / 4, durch = an("#ar-durch"), h = roh_h * (durch ? 0.93 : 0.8), kg = arKg();
+  const k = m => Math.round(h * (m - 1.5) * kg);
+  const r = { von, bis, a, durch, h, kg, kcal: k(a.met), bereich: [k(a.b[0]), k(a.b[1])] };
+  $("#ar-out").textContent = `${arUhr(von)}–${arUhr(bis)} · ≈ ${r.kcal} kcal (${r.bereich[0]}–${r.bereich[1]}) · ${komma(h, 1)} h stehend`;
+  return r;
+}
+arRechne();
+$("#ar-send").addEventListener("click", async () => {
+  const r = arRechne(); if (!r) return toast("Zeitraum prüfen");
+  const tag = heuteTag(), iso = q => isoMit(arUhr(q).padStart(5, "0"), tag);
+  const notiz = $("#ar-notiz").value.trim();
+  await eintragen({ type: "alltag", name: r.a.n + (notiz ? ` – ${notiz}` : ""), von: iso(r.von), bis: iso(r.bis),
+                    met: r.a.met, met_bereich: r.a.b, durchgehend: r.durch, kg: Math.round(r.kg * 10) / 10,
+                    dauer_h: Math.round(r.h * 100) / 100, kcal_netto: r.kcal, kcal_bereich: r.bereich,
+                    vertrauen: "grob", verfeinern: true }, { ts: iso(r.von), ordner: "alltag" });
+  $("#ar-notiz").value = ""; toast(`Arbeit eingetragen: ≈ ${r.kcal} kcal`);
+});

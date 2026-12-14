@@ -121,6 +121,8 @@ function tsMerke(p){
   const w = p.type === "packung" ? { packung: { produkt: p.produkt, inhalt_g: p.inhalt_g } }
           : p.type === "korrektur" ? { korrektur: { ziel_id: p.ziel_id, kcal: p.kcal_selbst,
                                                     claude: !!p.claude_kcal, text: !!(p.text || p.audio) } }
+          // v87: Arbeit ohne Schritte hebt das Ziel (+10 % Thermogenese wie tagesziel.bedarf), bis der Abgleich sie zaehlt
+          : p.type === "alltag" ? { alltag: { kcal: Math.round((p.kcal_netto || 0) * 1.1), name: p.name } }
           : tsWerte(p);
   if (!w) return;
   if (!w.packung && !w.korrektur && (p.type === "essen" || p.type === "trinken")) w.e = tbKompakt(p, w);
