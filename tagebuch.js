@@ -461,3 +461,21 @@ document.addEventListener("visibilitychange", () => {
 });
 esAnsicht(ls.raw(ESK) === "gewicht" ? "gewicht" : "essen");
 tbRender(); tbHole(tbTag); tbHole(tbPlus(tbTag, -1));
+
+// ---------- Morgengewicht ohne Renpho (v88, Rom 18.12.-04.01.) ----------
+// Zwei Messungen: vor und nach dem Klo. Die zweite ist die Morgenreferenz dieser Waage.
+// waage "rom" -> nie im Renpho-Trend (erhaltung.gewichte), Massebilanz paart nur gleiche Waagen.
+const wRwV = walze($("#rw-vor"),  { min: 55, max: 95, nk: 2, einheit: "kg", key: "rom.vor",  start: 74 });
+const wRwN = walze($("#rw-nach"), { min: 55, max: 95, nk: 2, einheit: "kg", key: "rom.nach", start: 74 });
+$("#rw-send").onclick = async () => {
+  const v = wRwV.get(), n = wRwN.get();
+  if (n > v && !confirm(`Nach dem Klo schwerer als davor (${komma(v, 2)} → ${komma(n, 2)} kg). Trotzdem eintragen?`)) return;
+  const jetzt = new Date(), basis = { type: "gewicht", waage: "rom", slot: "morgen", kleidung: "unterwaesche",
+    fasted: true, nach_stuhl: false, quelle: "app" };
+  await eintragen({ ...basis, kg: v, nach_pipi: false, referenz: false },
+                  { ts: isoAus(new Date(jetzt - 120000)), quiet: true });
+  await eintragen({ ...basis, kg: n, nach_pipi: true, referenz: true }, { ts: isoAus(jetzt), quiet: true });
+  wRwV.merken(); wRwN.merken();
+  $("#rw-out").textContent = `Eingetragen: ${komma(v, 2)} → ${komma(n, 2)} kg (Klo ${komma(v - n, 2)} kg).`;
+  toast("Gewicht eingetragen");
+};
