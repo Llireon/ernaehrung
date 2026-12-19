@@ -22,7 +22,15 @@
 html,body{margin:0;background:var(--bg);color:var(--fg);
   font:16px/1.45 -apple-system,system-ui,"SF Pro Text","Segoe UI",Roboto,sans-serif;
   -webkit-font-smoothing:antialiased}
-body{padding:0 16px calc(104px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto}
+/* ---------- Geruest (v89) ----------
+   Die Seite selbst scrollt nie, nur #inhalt. Kopf und Leiste sind normale Zeilen, kein position:fixed:
+   iOS 26 verschiebt fixed-Elemente nach der Tastatur, dann wandert die Leiste beim Scrollen mit. */
+html,body{height:100%;height:100dvh;overflow:hidden}
+body{display:flex;flex-direction:column}
+#inhalt{flex:1 1 0;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  padding:10px max(16px,calc((100vw - 620px)/2 + 16px)) 26px}
+body.blatt-offen #inhalt{overflow-y:hidden}
+body.training #inhalt{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
 button{font:inherit;color:inherit;cursor:pointer}
 button:active{transform:scale(.97)}
 /* kein Doppeltipp-Zoom -- sonst zoomt iOS beim schnellen Hochzaehlen der Crepes */
@@ -36,14 +44,12 @@ button:disabled{opacity:.45}
 [hidden]{display:none!important}
 
 /* ---------- Kopf ---------- */
-/* v81: feste, deckende Kopfzeile ueber die volle Breite -- mit ihr (und ohne black-translucent) blendet iOS 26 keine
+/* v81: deckende Kopfzeile ueber die volle Breite -- mit ihr (und ohne black-translucent) blendet iOS 26 keine
    Unschaerfe mehr ueber Statusleiste und Kopf (github.com/rexdotsh/ios-pwa-top-blur) */
-header{display:flex;align-items:center;gap:10px;position:fixed;top:0;left:0;right:0;z-index:20;box-sizing:border-box;
+header{display:flex;align-items:center;gap:10px;flex:none;position:relative;z-index:20;box-sizing:border-box;
   min-height:calc(54px + env(safe-area-inset-top));
   padding:calc(10px + env(safe-area-inset-top)) max(16px,calc((100vw - 620px)/2 + 16px)) 10px;
   background:var(--bg);border-bottom:1px solid var(--line)}
-body{padding-top:calc(64px + env(safe-area-inset-top))}
-body.blatt-offen{overflow:hidden}
 .brand{font-size:15px;font-weight:700;letter-spacing:-.01em;color:var(--dim)}
 .brand small{font-size:11px;font-weight:500;color:var(--faint);margin-left:3px}
 #sync{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);font-weight:600;
@@ -70,12 +76,10 @@ body.blatt-offen{overflow:hidden}
 #zeitEdit input[type=time]{width:auto;padding:7px 10px;font-size:16px}
 
 /* ---------- Tabs unten ---------- */
-nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;
+nav#tabs{flex:none;position:relative;z-index:10;
   display:grid;grid-template-columns:repeat(4,1fr);
   padding:6px max(6px,calc((100vw - 620px)/2)) calc(6px + env(safe-area-inset-bottom));
-  background:color-mix(in srgb,var(--bg) 82%,transparent);
-  -webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);
-  border-top:1px solid var(--line)}
+  background:var(--bg);border-top:1px solid var(--line)}
 nav#tabs button{background:none;border:0;padding:8px 0 6px;display:flex;flex-direction:column;
   align-items:center;gap:4px;font-size:12.5px;font-weight:650;color:var(--faint);letter-spacing:.01em}
 nav#tabs svg{width:29px;height:29px}
@@ -438,7 +442,7 @@ path.wo-sel{stroke:var(--fg);stroke-width:1.5}
 .fab{position:fixed;z-index:12;right:max(16px,calc((100vw - 620px)/2 + 16px));bottom:calc(86px + env(safe-area-inset-bottom));
   padding:14px 22px;border:0;border-radius:999px;background:var(--c-essen);color:var(--on-accent);font-size:16.5px;font-weight:750;
   box-shadow:0 6px 18px #0000004d}
-section.tab:not(.on) .fab{display:none}
+body:not([data-tab=essen]) .fab{display:none}
 
 /* Blaetter (von unten) */
 .blatt{position:fixed;inset:0;z-index:30;background:#000a;display:flex;align-items:flex-end;overscroll-behavior:contain}

@@ -4,6 +4,7 @@
 // ---------- Reiter ----------
 const TITEL = { essen: "Essen", trinken: "Rad", training: "Training", uni: "Uni", mehr: "Einstellungen" };
 function zeigeTab(name){
+  document.body.dataset.tab = name;                     // blendet "+ Essen" ausserhalb von Essen aus
   $$("nav#tabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === name)));
   $$("section.tab").forEach(s => s.classList.toggle("on", s.id === "s-" + name));
   $("#titel").textContent = TITEL[name];
@@ -16,8 +17,16 @@ function zeigeTab(name){
   if (name === "training") holeRaStand();
   if (name === "trinken") trAnsicht("eintragen");
   if (name === "uni") holeVorlesungen();
+  $("#inhalt").scrollTop = 0;
   try { sessionStorage.setItem("ernaehrung.tab", name); } catch(e){}
 }
+// v89: iOS schiebt fuer die Tastatur die ganze Seite hoch und laesst den Versatz manchmal stehen -> nach dem Schliessen zurueck
+const seiteZurueck = () => setTimeout(() => {
+  const ae = document.activeElement;
+  if (!ae || !/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) window.scrollTo(0, 0);
+}, 120);
+document.addEventListener("focusout", seiteZurueck);
+if (window.visualViewport) visualViewport.addEventListener("resize", seiteZurueck);
 $$("nav#tabs button").forEach(b => b.addEventListener("click", () => zeigeTab(b.dataset.tab)));
 $("#zahnrad").onclick = () => zeigeTab($("#s-mehr").classList.contains("on") ? "essen" : "mehr");
 $("#mehr-zu").onclick = () => zeigeTab("essen");
